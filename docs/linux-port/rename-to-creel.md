@@ -6,7 +6,7 @@ From 0.1.0-alpha18 on the app is called **Creel**. It is the same app by the sam
 
 1. Quit LinuxFiles before the first start of Creel. A LinuxFiles window that stays open keeps saving to the old folders, and Creel does not look there again.
 2. Install Creel:
-   - **Arch (AUR):** `yay -S creel-bin` and agree to remove `linuxfiles-bin`. A normal update also gets you there: the last `linuxfiles-bin` is empty and depends on `creel-bin`.
+   - **Arch (AUR):** `sudo pacman -R linuxfiles-bin`, then `yay -S creel-bin`. After a normal update `linuxfiles-bin` is empty and tells you to do the same.
    - **Flatpak:** install the new bundle and start Creel once, then run `flatpak uninstall io.github.memergamer.LinuxFiles`. Creel does not take over the trash of that Flatpak: open the trash in LinuxFiles and restore what you still need first. `flatpak uninstall --delete-data` deletes that trash for good. It is in `~/.var/app/io.github.memergamer.LinuxFiles/data/Trash`.
    - **NixOS:** the options are `programs.creel` now. `programs.linuxfiles` still works and prints a warning.
    - **Local install from the tarball:** run `install-local.sh` again. It replaces LinuxFiles in the same prefix. If you installed the root helper by hand, also remove the old one: `sudo rm -r /usr/lib/linuxfiles /usr/share/polkit-1/actions/io.github.memergamer.LinuxFiles.root-actions.policy`.

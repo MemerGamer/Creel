@@ -22,7 +22,7 @@ optdepends=('polkit: authenticated root actions'
             'mpv: audio and video playback in the preview pane'
             'webkit2gtk-4.1: rendered HTML previews')
 provides=("$_pkgname")
-# linuxfiles-bin from 0.1.0alpha18 on is an empty package that depends on this one.
+# linuxfiles-bin from 0.1.0alpha18 on is an empty package that points to this one.
 conflicts=("$_pkgname" 'linuxfiles' 'linuxfiles-bin<0.1.0alpha18')
 replaces=('linuxfiles-bin')
 options=('!strip' '!debug')  # stripping breaks the self-contained .NET binaries
