@@ -48,7 +48,9 @@ class SecurityPackagingTests(unittest.TestCase):
         recipe = ROOT / 'packaging/linux/aur'
         moved = (recipe / 'linuxfiles-bin/.SRCINFO').read_text()
         new = (recipe / 'creel-bin/.SRCINFO').read_text()
-        self.assertIn('\tdepends = creel-bin>=0.1.0alpha18\n', moved)
+        # A dependency would be installed first, beside the old version with the same files: AUR helpers stop there.
+        self.assertNotIn('\tdepends = ', moved)
+        self.assertIn('\toptdepends = creel-bin: ', moved)
         self.assertIn('\tpkgver = 0.1.0alpha18\n', moved)
         self.assertNotIn('provides', moved)
         self.assertNotIn('conflicts', moved)

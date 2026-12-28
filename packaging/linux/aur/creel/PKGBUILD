@@ -12,7 +12,7 @@ license=('MIT')
 depends=('fontconfig' 'freetype2' 'libx11' 'libxcursor' 'libxrandr' 'libxi' 'libxext' 'wayland' 'libxkbcommon' 'libglvnd' 'mesa' 'glib2' 'hicolor-icon-theme')
 makedepends=('dotnet-sdk>=10.0' 'clang' 'zlib')
 optdepends=('polkit: authenticated root actions' 'gvfs: network and MTP locations' 'gnome-disk-utility: format and manage drives' 'mpv: audio and video playback in the preview pane' 'webkit2gtk-4.1: rendered HTML previews')
-# linuxfiles-bin from 0.1.0alpha18 on is an empty package that depends on creel-bin.
+# linuxfiles-bin from 0.1.0alpha18 on is an empty package that points to creel-bin.
 conflicts=('linuxfiles' 'linuxfiles-bin<0.1.0alpha18')
 options=('!strip')  # .NET single-file/self-contained binaries break when stripped
 # Uno packages (official Uno, with the native Wayland host) restore from nuget.org during build().
