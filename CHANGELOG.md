@@ -13,10 +13,13 @@ Eighteenth public alpha. It fixes several ways to lose or damage files, and it i
 We went through copy, move, rename, paste, extract, undo and the trash and looked for ways to lose or damage files. The bugs below are in alpha17 and earlier versions, so please update.
 
 - **Moving to USB sticks and network shares:** the original is deleted only after the drive has really stored the new file, so unplugging a stick right after a move no longer loses files ([#351](https://github.com/MemerGamer/Creel/pull/351)).
+- **Copying to USB drives and memory cards:** a copy is shown as done only when the drive has stored it. Until then the card says "Finishing... Do not unplug the drive yet." ([#362](https://github.com/MemerGamer/Creel/pull/362)).
+- **"Replace" on a full FTP server** could leave a cut-off file in the place of the old one. The old file now stays until the new one is complete on the server, and "Replace" also works on servers that refused it before ([#360](https://github.com/MemerGamer/Creel/pull/360)).
 - **Moving a folder onto itself through a network share** with "Replace" deleted the only copy. It now stays where it is ([#351](https://github.com/MemerGamer/Creel/pull/351)).
 - **The window no longer freezes when a drive or network share does not answer.** You can delete files elsewhere and go to another folder ([#353](https://github.com/MemerGamer/Creel/pull/353)).
 - **When a copy or move fails, Creel says why:** the drive is full, read-only or gone, or the file is too large for it ([#352](https://github.com/MemerGamer/Creel/pull/352), [#357](https://github.com/MemerGamer/Creel/pull/357)).
 - **When you stop a copy of a folder, Creel names the folder that is incomplete** ([#352](https://github.com/MemerGamer/Creel/pull/352)).
+- **When a move cannot remove the originals, or an error stops a folder halfway**, the message lists where the copies are and which folders are incomplete ([#361](https://github.com/MemerGamer/Creel/pull/361)).
 - **A move that worked only in part** was shown as done. It is now shown as failed ([#355](https://github.com/MemerGamer/Creel/pull/355)).
 - **Undo after "Replace"** undid the operation before it. Creel now says that a replace cannot be undone and changes nothing ([#357](https://github.com/MemerGamer/Creel/pull/357)).
 - **Undo of a copy, a new file or a new link** deleted files for good. They now go to the trash, or Creel asks ([#349](https://github.com/MemerGamer/Creel/pull/349)).
@@ -32,6 +35,7 @@ We went through copy, move, rename, paste, extract, undo and the trash and looke
 - **Moving a link to the trash** could replace it with a copy of the file it points to. Links stay links ([#348](https://github.com/MemerGamer/Creel/pull/348)).
 - **Folders that the trash cannot take**, such as a nested Btrfs subvolume: Creel says why and offers to delete them permanently. Keeping them is the default ([#349](https://github.com/MemerGamer/Creel/pull/349)).
 - **Cut files stay on the clipboard** when pasting is cancelled or fails, so you can paste them again ([#357](https://github.com/MemerGamer/Creel/pull/357)).
+- **Something you copy while cut files are still being moved** stays on the clipboard. The end of the move emptied it before ([#361](https://github.com/MemerGamer/Creel/pull/361)).
 - **Names with a backslash** were pasted or moved to a wrong place, and changing only the letter case of a name could leave the file under a hidden name ([#347](https://github.com/MemerGamer/Creel/pull/347)).
 - **Moving files to another drive** keeps tags, comments, access lists and the group when that drive can store them ([#347](https://github.com/MemerGamer/Creel/pull/347)).
 - **Rotating a picture** never damages the original, and pictures with impossible sizes are refused ([#350](https://github.com/MemerGamer/Creel/pull/350), [#354](https://github.com/MemerGamer/Creel/pull/354)).
@@ -50,6 +54,7 @@ We went through copy, move, rename, paste, extract, undo and the trash and looke
 - Extracting works in a linked folder, for example when Downloads is a link to another drive ([#355](https://github.com/MemerGamer/Creel/pull/355)).
 - Folders whose names differ only in letter case, such as `photos` and `Photos`, are no longer mixed up in the Columns layout, tab names and the Details pane ([#350](https://github.com/MemerGamer/Creel/pull/350)).
 - A second pane opened with the keyboard is the active one. Before, typing, pasting and deleting still went to the first pane when a file was selected there ([#346](https://github.com/MemerGamer/Creel/pull/346)).
+- When both panes show the same folder, the pane you use stays the active one after a paste. Before, the next paste or delete could go to the other pane ([#364](https://github.com/MemerGamer/Creel/pull/364)).
 - Items no longer go missing from an open folder after many changes at once ([#345](https://github.com/MemerGamer/Creel/pull/345)).
 - The Grid layout keeps its place and no longer stutters when you resize the window. Columns reads each folder once instead of twice, and icons, tags and file details load without holding up the window ([#346](https://github.com/MemerGamer/Creel/pull/346)).
 - The address bar opens a subfolder by its name and accepts a path in quotes. A folder whose name starts with "Home" or "Settings" opens as a folder ([#345](https://github.com/MemerGamer/Creel/pull/345)).
@@ -60,7 +65,8 @@ We went through copy, move, rename, paste, extract, undo and the trash and looke
 ### Known limitations
 
 - The file fixes ran in automated tests with real FAT, exFAT, NTFS, SMB, NFS, SFTP and FTP drives. Few of them were tried by hand, and no stick was physically pulled out.
-- A plain copy is written in the background, as with other file managers: eject a USB stick before you unplug it.
+- Extracting or creating an archive on a USB drive, and moving within one drive, do not wait until the drive has stored everything. Eject a drive before you unplug it.
+- The trash of the LinuxFiles Flatpak is not taken over. Restore what you still need before you uninstall it.
 - A replace, a permanent delete and an extraction cannot be undone.
 - After undoing a move to another drive that was done only in part, an empty folder stays on that drive.
 - Animated PNG, compressed BMP and very large pictures are not rotated.

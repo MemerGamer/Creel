@@ -4,19 +4,19 @@ The commands to publish the rename, in order. The rename pull request is [#344](
 
 **Never create a new repository called `MemerGamer/LinuxFiles`.** GitHub sends the old address to the new one only as long as nothing else has that name. Installed LinuxFiles versions load their release notes from the old address, and the AUR recipe and the Nix flake of alpha17 download from it.
 
-The release is more than the new name. The most important news for users is that it fixes several ways to lose or damage files (#347 to #359), in alpha17 and earlier versions. That comes first in the notes, and the announcements below say it too.
+The release is more than the new name. The most important news for users is that it fixes several ways to lose or damage files (#347 to #362), in alpha17 and earlier versions. That comes first in the notes, and the announcements below say it too.
 
 ## 0. Before
 
 - [ ] #344 is green and reviewed.
-- [ ] Nothing was merged to `main` after #359. Otherwise merge `main` into #344, wait for CI, and add what users notice to `CHANGELOG.md` and to `docs/linux-port/release-notes/0.1.0-alpha18.md`.
+- [ ] #360, #361, #362 and #364 are merged and in #344. If anything else was merged to `main`, merge `main` into #344, wait for CI, and add what users notice to `CHANGELOG.md` and to `docs/linux-port/release-notes/0.1.0-alpha18.md`.
 - [ ] Try the packages of the pull request by hand (artifacts of its "Nightly" and "Package Linux" runs): start with real LinuxFiles settings, check settings, tags, a saved FTP password, and that folders still open in the app. Then copy, move, extract with "Replace", delete and restore a few files you do not need.
 - [ ] Set the release date. It is in one place only: `date="..."` of the first `<release>` in `packaging/linux/io.github.memergamer.Creel.metainfo.xml` (software centers show it). The changelog has no date for this release.
 
-## 1. Announce it on #244
+## 1. Say on #244 that the name changes
 
 ```sh
-gh issue comment 244 -R MemerGamer/LinuxFiles --body "LinuxFiles is called Creel from today, with the app id io.github.memergamer.Creel. The repository moves to MemerGamer/Creel; old links keep working. The first release with the new name takes over your settings and fixes several ways to lose or damage files, so please update: https://github.com/MemerGamer/Creel/blob/main/docs/linux-port/rename-to-creel.md"
+gh issue comment 244 -R MemerGamer/LinuxFiles --body "The repository moves to MemerGamer/Creel now, and the app id changes to io.github.memergamer.Creel with it. Old links keep working. I'll post here when the first release with the new name is out."
 ```
 
 ## 2. Rename the repository
@@ -86,7 +86,7 @@ makepkg --printsrcinfo | diff - .SRCINFO \
   && git push aur HEAD:master
 ```
 
-Update one machine that has `linuxfiles-bin` with `yay -Syu` and agree to replace it.
+Update one machine that has `linuxfiles-bin` with `yay -Syu` or `paru -Syu` and agree to replace it.
 
 ## 6. Nix flake
 
@@ -100,8 +100,11 @@ git push -u origin nix/creel-alpha18
 gh pr create -R MemerGamer/Creel --base main --title "Code Quality: Pin the Nix flake to 0.1.0-alpha18" --body "Moves the flake to the first Creel release."
 ```
 
-## 7. Old links
+In the same pull request, take "The flake pins alpha17" out of `.github/README.md`. Merge it with `gh pr merge <number> -R MemerGamer/Creel --squash` when its checks are green. Until then the flake gives alpha17.
 
+## 7. Announce it
+
+- [ ] On #244: `gh issue comment 244 -R MemerGamer/Creel --body "Creel 0.1.0-alpha18 is out: https://github.com/MemerGamer/Creel/releases/tag/linux-v0.1.0-alpha18. It takes over your LinuxFiles settings and fixes several ways to lose or damage files, so please update. What the new name changes for you: https://github.com/MemerGamer/Creel/blob/main/docs/linux-port/rename-to-creel.md"`
 - [ ] Edit the posts that announce LinuxFiles, with the new name and the file fixes: Reddit (r/linuxapps, r/unoplatform) and the pinned text of the GitHub Discussions, if any. Old GitHub links work without a change.
 - [ ] Add a line on top of the alpha17 release: `gh release edit linux-v0.1.0-alpha17 -R MemerGamer/Creel --notes-file <file>`, with the text "LinuxFiles is called Creel now. Please update: alpha18 fixes several ways to lose or damage files. The newest release is on https://github.com/MemerGamer/Creel/releases" above the old notes (`gh release view linux-v0.1.0-alpha17 -R MemerGamer/Creel --json body -q .body`).
 - [ ] Leave #161 open.
@@ -113,7 +116,7 @@ Stop at the step that failed. Every step can be repeated, and nothing later depe
 
 | Failed or regretted | What users see | Go on | Go back |
 |---|---|---|---|
-| 1, comment | Its link opens after step 3 | | Edit or delete the comment on #244 |
+| 1, comment | The new address opens after step 2 | | Edit or delete the comment on #244 |
 | 2, repository name | Old links work | Repeat the command | `gh repo rename LinuxFiles -R MemerGamer/Creel --yes`, then set the remote of each clone back |
 | 3, merge | Only the nightly changes | `gh run rerun <run id> --failed` for a failed nightly | Revert the merge with a pull request, merge that, then go back in step 2 |
 | 4, release without files | A release page without downloads; AUR and Nix still give alpha17 | `gh run rerun <run id> --failed`; it adds the files to the same release | `gh release delete linux-v0.1.0-alpha18 -R MemerGamer/Creel --cleanup-tag --yes`, then as in step 3 |
