@@ -15,7 +15,7 @@ The C# namespaces, the assembly and the `FILES_*` variables keep the name of ups
 | `packaging/linux/compat/` | Hidden desktop entry and portal file under the earlier name, LinuxFiles, so file associations, pinned launchers and `portals.conf` keep working. |
 | `packaging/linux/flatpak/` | Flatpak manifest (repackages the publish tarball). |
 | `packaging/linux/aur/creel-bin/`, `aur/creel/` | Guarded AUR binary and source recipe templates; generate checksum-pinned recipes before use. |
-| `packaging/linux/aur/linuxfiles-bin/` | The last `linuxfiles-bin`: an empty package that depends on `creel-bin`. Ready to push as it is. |
+| `packaging/linux/aur/linuxfiles-bin/` | The last `linuxfiles-bin`: an empty package that points to `creel-bin`. It must not depend on it: AUR helpers install the dependency first and stop at the conflict with the old version. |
 | `packaging/linux/appimage/build-appimage.sh` | AppImage builder; downloads pinned `appimagetool` + type2 runtime into `.cache/tools`. |
 | `scripts/linux/build-flatpak.sh`, `gen-aur.sh` | Build the Flatpak bundle; render PKGBUILD + `.SRCINFO` with real checksums. |
 | `scripts/linux/publish.sh` | `dotnet publish` to `artifacts/linux-<rid>/`. |
