@@ -150,6 +150,8 @@ namespace Files.App.ViewModels.Properties
 				//BaseProperties.TokenSource.Cancel();
 			}
 
+			Dispose();
+
 			base.OnNavigatedFrom(e);
 		}
 

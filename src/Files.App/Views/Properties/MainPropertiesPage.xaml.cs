@@ -111,6 +111,9 @@ namespace Files.App.Views.Properties
 			Window.Closed -= Window_Closed;
 			Window.AppWindow.Changed -= AppWindow_Changed;
 
+			// Closing the window doesn't navigate away from the current page
+			(MainContentFrame.Content as BasePropertiesPage)?.Dispose();
+
 			if (MainPropertiesViewModel.ChangedPropertiesCancellationTokenSource is not null &&
 				!MainPropertiesViewModel.ChangedPropertiesCancellationTokenSource.IsCancellationRequested)
 			{
