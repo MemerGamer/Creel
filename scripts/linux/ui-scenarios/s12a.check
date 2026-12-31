@@ -1,0 +1,18 @@
+# Conflict dialog rename validation: empty name and the other item's name disable Continue; a free name enables it and keeps the originals intact. $1 is the sandbox home.
+home="$1"; out="$(dirname "$home")"; dir="$(dirname "$0")"
+dest="$home/Downloads/dest"
+echo "--- listing"; find "$dest" | sort
+
+empty_btn="$(python3 -I "$dir/button-enabled.py" "$out/02-empty-name.png" 315 545 635 585)"
+dup_btn="$(python3 -I "$dir/button-enabled.py" "$out/03-dup-name.png" 315 545 635 585)"
+free_btn="$(python3 -I "$dir/button-enabled.py" "$out/04-free-name.png" 315 545 635 585)"
+echo "--- Continue button: empty=$empty_btn dup=$dup_btn free=$free_btn"
+
+[[ "$empty_btn" == "disabled" ]] || echo "FAIL: Continue was enabled with an empty name (02-empty-name.png)"
+[[ "$dup_btn" == "disabled" ]] || echo "FAIL: Continue was enabled with the other item's name (03-dup-name.png)"
+[[ "$free_btn" == "enabled" ]] || echo "FAIL: Continue was disabled with a free name (04-free-name.png)"
+
+[[ "$(cat "$dest/alpha.txt" 2>/dev/null)" == "OLD_ALPHA_BYTES" ]] || echo "FAIL: dest/alpha.txt lost its original bytes"
+[[ "$(cat "$dest/beta.txt" 2>/dev/null)" == "OLD_BETA_BYTES" ]] || echo "FAIL: dest/beta.txt lost its original bytes"
+[[ "$(cat "$dest/gamma.txt" 2>/dev/null)" == "NEW_ALPHA_BYTES" ]] || echo "FAIL: dest/gamma.txt was not written with alpha's new bytes"
+exit 0

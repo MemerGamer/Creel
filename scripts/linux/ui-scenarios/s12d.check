@@ -1,0 +1,7 @@
+# Search, then submit an empty search: the folder is shown again with all its items, which are then selected and deleted. $1 is the sandbox home.
+home="$1"; cd "$home/Downloads" || exit 0
+echo "--- listing"; find . | sort
+for f in alpha.txt beta.txt gamma.txt; do
+	[[ -e "$f" ]] && echo "FAIL: $f was not deleted: Downloads was not shown again after the empty search"
+done
+exit 0

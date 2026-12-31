@@ -52,6 +52,15 @@ scenario() { # name
 	done
 	echo "--- app.log (drag and data lines)"
 	grep -i -E "uri-list|asynchronously|xdnd|drag|drop" "$base/$name/app.log" 2>/dev/null | cut -c1-300 | head -30
+	local dbg
+	dbg="$(find "$base/$name/home/.local/share" -maxdepth 4 -name debug.log 2>/dev/null | head -1)"
+	if [[ -n "$dbg" ]]; then
+		cp "$dbg" "$out/$name/debug.log" 2>/dev/null
+		if [[ "$result" == "FAIL" ]]; then
+			echo "--- debug.log (last 80 lines)"
+			tail -80 "$dbg" 2>/dev/null
+		fi
+	fi
 	echo "| $name | ${about[$name]} | $result |" >>"$summary"
 	# Unmount the loop drive and keep only what is worth uploading (the home holds lost+found, unreadable for the uploader)
 	grep -q " $base/$name/home/" /proc/self/mountinfo && for m in $(awk -v p="$base/$name/home/" 'index($5,p)==1{print $5}' /proc/self/mountinfo); do sudo umount -l "$m"; done
@@ -124,6 +133,23 @@ seed+=([s11a]="$dir/seed-refresh.sh" [s11b]="$dir/seed-refresh.sh" [s11c]="$dir/
 for name in s11a s11b s11c s11d; do
 	drives[$name]=""
 	if [[ $# -eq 0 || " $* " == *" $name "* ]]; then scenario "$name"; fi
+done
+# Upstream pass 13: conflict dialog (s12a-s12c), empty search (s12d), Back and focus in Columns (s12e, s12f).
+about+=(
+	[s12a]="conflict dialog: empty name and duplicate name disable Continue; free name keeps original bytes"
+	[s12b]="conflict dialog: renaming then switching to Skip restores the name and writes nothing"
+	[s12c]="conflict dialog: Replace replaces only the chosen file"
+	[s12d]="empty search returns to the folder with all its items"
+	[s12e]="Back button is enabled and works after opening a subfolder in Columns"
+	[s12f]="keyboard focus lands in the opened column after opening a deep path in Columns"
+)
+seed+=(
+	[s12a]="$dir/seed-conflict.sh" [s12b]="$dir/seed-conflict.sh" [s12c]="$dir/seed-conflict.sh"
+	[s12d]="$dir/seed-search.sh" [s12e]="$dir/seed-columns.sh" [s12f]="$dir/seed-deep-columns.sh"
+)
+for c in a b c d e f; do
+	drives[s12$c]=""
+	if [[ $# -eq 0 || " $* " == *" s12$c "* ]]; then scenario "s12$c"; fi
 done
 if [[ $# -eq 0 || " $* " == *" s3a "* ]]; then scenario s3a; fi
 if [[ $# -eq 0 || " $* " == *" s4a "* ]]; then scenario s4a; fi

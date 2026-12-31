@@ -1,0 +1,16 @@
+mousemove 1200 10
+sleep 1
+shot 00-home
+mousemove 110 222 click 1
+sleep 3
+shot 01-columns
+mousemove 340 160 click --repeat 2 --delay 120 1
+sleep 3
+mousemove 1200 10
+sleep 0.5
+shot 02-subfolder
+mousemove 22 66 click 1
+sleep 3
+mousemove 1200 10
+sleep 0.5
+shot 03-after-back

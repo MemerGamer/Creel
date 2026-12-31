@@ -1,0 +1,41 @@
+key ctrl+l
+sleep 1
+key ctrl+a
+type --delay 15 /tmp/lf-ui/s12c/home/Downloads/src
+sleep 1
+key Return
+sleep 3
+mousemove 700 300 click 1
+sleep 0.5
+key ctrl+a
+sleep 0.5
+key ctrl+c
+sleep 0.5
+key ctrl+l
+sleep 1
+key ctrl+a
+type --delay 15 /tmp/lf-ui/s12c/home/Downloads/dest
+sleep 1
+key Return
+sleep 3
+key ctrl+v
+sleep 3
+shot 01-conflict-open
+mousemove 865 392 click 1
+sleep 0.5
+key Down
+sleep 0.3
+key Return
+sleep 0.5
+mousemove 865 464 click 1
+sleep 0.5
+key Down
+sleep 0.3
+key Down
+sleep 0.3
+key Return
+sleep 0.5
+shot 02-before-continue
+mousemove 475 563 click 1
+sleep 3
+shot 03-done

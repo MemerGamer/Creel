@@ -293,7 +293,6 @@ namespace Files.App.Views.Layouts
 			{
 				columnsOwner = (navArgs.AssociatedTabInstance as FrameworkElement)?.FindAscendant<ColumnsLayoutPage>();
 				var index = (navArgs.AssociatedTabInstance as ColumnShellPage)?.ColumnParams?.Column;
-				navArgs.FocusOnNavigation = index == columnsOwner?.FocusIndex;
 
 				if (index < columnsOwner?.FocusIndex)
 					FileList.ContainerContentChanging += HighlightPathDirectory;
@@ -463,8 +462,11 @@ namespace Files.App.Views.Layouts
 
 		protected override void OnSelectionChanged(SelectionChangedEventArgs e)
 		{
+			if (IsDisposed || columnsOwner is null || columnsOwner.IsDisposed)
+				return;
+
 			if (e.AddedItems.Count > 0)
-				columnsOwner?.HandleSelectionChange(this);
+				columnsOwner.HandleSelectionChange(this);
 
 			if (SelectedItems?.Count == 1 && SelectedItem?.PrimaryItemAttribute is StorageItemTypes.Folder)
 			{
@@ -538,6 +540,9 @@ namespace Files.App.Views.Layouts
 
 		private void CloseFolder()
 		{
+			if (IsDisposed || columnsOwner is null || columnsOwner.IsDisposed)
+				return;
+
 			var currentBladeIndex = (ParentShellPageInstance is ColumnShellPage associatedColumnShellPage)
 				? associatedColumnShellPage.ColumnParams!.Column
 				: 0;

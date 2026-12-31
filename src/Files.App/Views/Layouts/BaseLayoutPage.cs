@@ -90,6 +90,7 @@ namespace Files.App.Views.Layouts
 		private bool shiftPressed;
 		private bool itemDragging;
 		private bool isDisposed;
+		internal bool IsDisposed => isDisposed;
 
 		protected bool isDraggingSelectionRectangle;
 
@@ -920,7 +921,7 @@ namespace Files.App.Views.Layouts
 
 			var commonTags = selected
 				.Select(x => (IEnumerable<string>)(x?.FileTags ?? []))
-				.Aggregate((a, b) => a.Intersect(b))
+				.Aggregate((a, b) => a.Intersect(b).ToArray())
 				.ToHashSet();
 
 			var tagPathData = (string)Application.Current.Resources["App.Theme.PathIcon.FilledTag"];
@@ -1008,9 +1009,10 @@ namespace Files.App.Views.Layouts
 					if (!UIHelpers.IsTextInputFocused(XamlRoot))
 						ItemManipulationModel.FocusSelectedItems();
 				}
+				// In Columns, only the column the navigation opened takes the focus, so the other columns don't move it as they load
 				else if (navigationArguments is not null &&
 					ParentShellPageInstance is { } parentShellPage &&
-					parentShellPage.InstanceViewModel.FolderSettings.LayoutMode is not FolderLayoutModes.ColumnView)
+					(parentShellPage.InstanceViewModel.FolderSettings.LayoutMode is not FolderLayoutModes.ColumnView || navigationArguments.FocusOnNavigation))
 				{
 					if (!UIHelpers.IsTextInputFocused(XamlRoot))
 						parentShellPage.PaneHolder?.FocusActivePane();

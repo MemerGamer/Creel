@@ -1,0 +1,11 @@
+# Conflict dialog: Replace alpha.txt and Skip beta.txt. Only alpha.txt is replaced. $1 is the sandbox home.
+home="$1"
+dest="$home/Downloads/dest"
+echo "--- listing"; find "$dest" | sort
+
+files="$(find "$dest" -maxdepth 1 -type f -printf '%f\n' | sort | tr '\n' ' ')"
+echo "--- files: $files"
+[[ "$files" == "alpha.txt beta.txt " ]] || echo "FAIL: unexpected files in dest: $files"
+[[ "$(cat "$dest/alpha.txt" 2>/dev/null)" == "NEW_ALPHA_BYTES" ]] || echo "FAIL: dest/alpha.txt was not replaced"
+[[ "$(cat "$dest/beta.txt" 2>/dev/null)" == "OLD_BETA_BYTES" ]] || echo "FAIL: dest/beta.txt should have been skipped"
+exit 0

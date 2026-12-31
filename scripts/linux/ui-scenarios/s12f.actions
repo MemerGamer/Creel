@@ -1,0 +1,19 @@
+key ctrl+l
+sleep 1
+key ctrl+a
+type --delay 15 /tmp/lf-ui/s12f/home/Downloads/d1/d2/d3
+sleep 1
+key Return
+sleep 4
+shot 01-deep-columns
+type --delay 120 leaf
+sleep 1.5
+shot 02-leaf-selected
+key shift+Delete
+sleep 2
+shot 03-confirm
+key Return
+sleep 2
+key Return
+sleep 1
+shot 04-deleted
