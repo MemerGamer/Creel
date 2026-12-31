@@ -1,6 +1,19 @@
-# Open subfolder A in Columns, then click the Back button: Back must be enabled and return to Downloads. $1 is the sandbox home.
-home="$1"; cd "$home/Downloads" || exit 0
-echo "--- listing"; find . | sort
-[[ -e out1.txt ]] && echo "FAIL: out1.txt was not deleted: Back in Columns did not return to Downloads"
-[[ -e A/in1.txt ]] || echo "FAIL: A/in1.txt was deleted: Back did not leave subfolder A"
+# Open subfolder A in Columns, then check Back is enabled and returns to Home. $1 is the sandbox home.
+home="$1"; out="$(dirname "$home")"; dir="$(dirname "$0")"
+
+back_state="$(python3 - "$out/02-subfolder.png" <<'PY'
+import subprocess, sys
+raw = subprocess.check_output(
+    ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", sys.argv[1], "-vf", "crop=20:20:12:56", "-f", "rawvideo", "-pix_fmt", "gray", "-"]
+)
+dark = min(raw)
+print(f"{'enabled' if dark < 130 else 'disabled'} (min_gray={dark})")
+PY
+)"
+echo "--- Back button in subfolder: $back_state"
+[[ "$back_state" == enabled* ]] || echo "FAIL: Back button was disabled after opening subfolder A in Columns ($back_state)"
+
+same_home="$(python3 -I "$dir/same-picture.py" "$out/00-home.png" "$out/03-after-back.png" 260 120 960 620)"
+echo "--- Home compare after Back: $same_home"
+[[ "$same_home" == "same" ]] || echo "FAIL: Back in Columns did not return to Home ($same_home; compare 00-home.png and 03-after-back.png)"
 exit 0
