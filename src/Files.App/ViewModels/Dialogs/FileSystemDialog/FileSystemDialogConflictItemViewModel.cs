@@ -64,10 +64,12 @@ namespace Files.App.ViewModels.Dialogs.FileSystemDialog
 			{
 				if (SetProperty(ref _ConflictResolveOption, value))
 				{
-					// The other options keep the original name
-					if (IsTextBoxVisible && value != FileNameConflictResolveOptionType.GenerateNewName)
+					// The other options keep the original name; LostFocus may have already hidden the text box
+					if (value != FileNameConflictResolveOptionType.GenerateNewName)
 					{
-						CustomName = DisplayName;
+						if (CustomName is not null && DisplayName is not null && CustomName != DisplayName)
+							CustomName = DisplayName;
+
 						IsTextBoxVisible = false;
 					}
 
