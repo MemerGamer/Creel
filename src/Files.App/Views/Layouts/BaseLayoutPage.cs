@@ -90,6 +90,7 @@ namespace Files.App.Views.Layouts
 		private bool shiftPressed;
 		private bool itemDragging;
 		private bool isDisposed;
+		internal bool IsDisposed => isDisposed;
 
 		protected bool isDraggingSelectionRectangle;
 
