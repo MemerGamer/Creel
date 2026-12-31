@@ -125,6 +125,23 @@ for name in s11a s11b s11c s11d; do
 	drives[$name]=""
 	if [[ $# -eq 0 || " $* " == *" $name "* ]]; then scenario "$name"; fi
 done
+# Upstream pass 13: conflict dialog (s12a-s12c), empty search (s12d), Back and focus in Columns (s12e, s12f).
+about+=(
+	[s12a]="conflict dialog: empty name and duplicate name disable Continue; free name keeps original bytes"
+	[s12b]="conflict dialog: renaming then switching to Skip restores the name and writes nothing"
+	[s12c]="conflict dialog: Replace replaces only the chosen file"
+	[s12d]="empty search returns to the folder with all its items"
+	[s12e]="Back button is enabled and works after opening a subfolder in Columns"
+	[s12f]="keyboard focus lands in the opened column after opening a deep path in Columns"
+)
+seed+=(
+	[s12a]="$dir/seed-conflict.sh" [s12b]="$dir/seed-conflict.sh" [s12c]="$dir/seed-conflict.sh"
+	[s12d]="$dir/seed-search.sh" [s12e]="$dir/seed-columns.sh" [s12f]="$dir/seed-deep-columns.sh"
+)
+for c in a b c d e f; do
+	drives[s12$c]=""
+	if [[ $# -eq 0 || " $* " == *" s12$c "* ]]; then scenario "s12$c"; fi
+done
 if [[ $# -eq 0 || " $* " == *" s3a "* ]]; then scenario s3a; fi
 if [[ $# -eq 0 || " $* " == *" s4a "* ]]; then scenario s4a; fi
 # The update path with the real alpha17 release; it starts the apps itself, one after the other on the same home.

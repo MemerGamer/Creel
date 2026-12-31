@@ -1,0 +1,6 @@
+# Open subfolder A in Columns, then click the Back button: Back must be enabled and return to Downloads. $1 is the sandbox home.
+home="$1"; cd "$home/Downloads" || exit 0
+echo "--- listing"; find . | sort
+[[ -e out1.txt ]] && echo "FAIL: out1.txt was not deleted: Back in Columns did not return to Downloads"
+[[ -e A/in1.txt ]] || echo "FAIL: A/in1.txt was deleted: Back did not leave subfolder A"
+exit 0

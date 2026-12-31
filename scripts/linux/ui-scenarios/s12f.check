@@ -1,0 +1,8 @@
+# Open a deep folder path in Columns without clicking a column: keyboard focus must land in the opened column (d3). $1 is the sandbox home.
+home="$1"; cd "$home/Downloads" || exit 0
+echo "--- listing"; find . | sort
+[[ -e d1/d2/d3/leaf.txt ]] && echo "FAIL: d1/d2/d3/leaf.txt was not deleted: keyboard focus was not in the opened column"
+for f in top.txt d1/mid1.txt d1/d2/mid2.txt; do
+	[[ -e "$f" ]] || echo "FAIL: $f was deleted: focus was in the wrong column"
+done
+exit 0

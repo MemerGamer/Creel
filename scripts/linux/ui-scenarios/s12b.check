@@ -1,0 +1,16 @@
+# Conflict dialog: start renaming an item, then switch it to Skip. Its name reverts and nothing is written. $1 is the sandbox home.
+home="$1"; out="$(dirname "$home")"; dir="$(dirname "$0")"
+dest="$home/Downloads/dest"
+echo "--- listing"; find "$dest" | sort
+
+files="$(find "$dest" -maxdepth 1 -type f -printf '%f\n' | sort | tr '\n' ' ')"
+echo "--- files: $files"
+[[ "$files" == "alpha.txt beta.txt " ]] || echo "FAIL: unexpected files in dest: $files"
+[[ "$(cat "$dest/alpha.txt" 2>/dev/null)" == "OLD_ALPHA_BYTES" ]] || echo "FAIL: dest/alpha.txt changed"
+[[ "$(cat "$dest/beta.txt" 2>/dev/null)" == "OLD_BETA_BYTES" ]] || echo "FAIL: dest/beta.txt changed"
+
+# Row 1 name area must return to its initial appearance (not stay on renamed.txt or show the open TextBox)
+same_name="$(python3 -I "$dir/same-picture.py" "$out/01-conflict-open.png" "$out/03-after-skip.png" 365 365 255 55)"
+echo "--- row 1 name compare: $same_name"
+[[ "$same_name" == "same" ]] || echo "FAIL: row 1 name did not revert after switching to Skip ($same_name; compare 01-conflict-open.png and 03-after-skip.png)"
+exit 0
