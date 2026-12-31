@@ -68,7 +68,7 @@ namespace Files.App.ViewModels.Previews
 				if (presetDetails is not null)
 					return presetDetails;
 				details.Add(GetFileProperty("PropertyLineCount", CountLines(text)));
-				details.Add(GetFileProperty("PropertyWordCount", text.Split(new[] { ' ', '\n' }, StringSplitOptions.RemoveEmptyEntries).Length));
+				details.Add(GetFileProperty("PropertyWordCount", CountWords(text)));
 
 				if (encodingName is not null)
 					details.Add(GetFileProperty("Encoding", encodingName));
@@ -98,6 +98,26 @@ namespace Files.App.ViewModels.Previews
 				if (c == '\n')
 					lines++;
 			return lines;
+		}
+
+		private static int CountWords(string text)
+		{
+			var count = 0;
+			var inWord = false;
+			foreach (var c in text)
+			{
+				if (c is ' ' or '\n')
+				{
+					inWord = false;
+				}
+				else if (!inWord)
+				{
+					inWord = true;
+					count++;
+				}
+			}
+
+			return count;
 		}
 
 		/// <summary>
