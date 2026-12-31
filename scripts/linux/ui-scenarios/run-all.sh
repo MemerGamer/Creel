@@ -52,11 +52,13 @@ scenario() { # name
 	done
 	echo "--- app.log (drag and data lines)"
 	grep -i -E "uri-list|asynchronously|xdnd|drag|drop" "$base/$name/app.log" 2>/dev/null | cut -c1-300 | head -30
-	if [[ -f "$base/$name/home/.local/share/creel/debug.log" ]]; then
-		cp "$base/$name/home/.local/share/creel/debug.log" "$out/$name/debug.log" 2>/dev/null
+	local dbg
+	dbg="$(find "$base/$name/home/.local/share" -maxdepth 4 -name debug.log 2>/dev/null | head -1)"
+	if [[ -n "$dbg" ]]; then
+		cp "$dbg" "$out/$name/debug.log" 2>/dev/null
 		if [[ "$result" == "FAIL" ]]; then
-			echo "--- debug.log (recent warnings/errors)"
-			grep -i -E "warn|error|fail|exception|dispose|goback" "$base/$name/home/.local/share/creel/debug.log" 2>/dev/null | tail -40
+			echo "--- debug.log (last 80 lines)"
+			tail -80 "$dbg" 2>/dev/null
 		fi
 	fi
 	echo "| $name | ${about[$name]} | $result |" >>"$summary"
