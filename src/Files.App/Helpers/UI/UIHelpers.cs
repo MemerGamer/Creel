@@ -60,14 +60,23 @@ namespace Files.App.Helpers
 		[DynamicWindowsRuntimeCast(typeof(RichEditBox))]
 		[DynamicWindowsRuntimeCast(typeof(PasswordBox))]
 		[DynamicWindowsRuntimeCast(typeof(AutoSuggestBox))]
+		[DynamicWindowsRuntimeCast(typeof(DependencyObject))]
 		[DynamicWindowsRuntimeCast(typeof(Frame))]
 		public static bool IsTextInputFocused(XamlRoot? xamlRoot)
 		{
 			if (xamlRoot is null)
 				return false;
 
-			if (FocusManager.GetFocusedElement(xamlRoot) is TextBox or RichEditBox or PasswordBox or AutoSuggestBox)
+			var focusedElement = FocusManager.GetFocusedElement(xamlRoot);
+			if (focusedElement is TextBox or RichEditBox or PasswordBox or AutoSuggestBox)
+			{
+				// After submitting a path in the Omnibar, its inner TextBox can keep XAML focus
+				// even after the Omnibar has left edit mode (IsFocused == false).
+				if ((focusedElement as DependencyObject)?.FindAscendant<Omnibar>() is { IsFocused: false })
+					return false;
+
 				return true;
+			}
 
 			// The Omnibar holds an internal focus DP that stays true while its suggestion popup is
 			// open (the popup root sits outside the omnibar's visual ancestry, so GetFocusedElement
