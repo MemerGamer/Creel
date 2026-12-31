@@ -24,8 +24,23 @@ namespace Files.Platform.Posix.Watching
 				.Where(path => string.Equals(Path.GetDirectoryName(path), folder, StringComparison.Ordinal) && !IsAmbiguous(Path.GetFileName(path)))
 				.ToHashSet(StringComparer.Ordinal);
 			var changed = new List<string>();
+			IEnumerable<FileSystemInfo> entries;
+			try
+			{
+				entries = new DirectoryInfo(folder).EnumerateFileSystemInfos().ToList();
+			}
+			catch (Exception ex) when (ex is DirectoryNotFoundException || (ex is UnauthorizedAccessException && !Directory.Exists(folder)))
+			{
+				// A folder deleted before or during the diff has no items left
+				return missing.ToList();
+			}
+			catch (UnauthorizedAccessException)
+			{
+				// Nothing can be known about a folder that denies listing, so keep the current items
+				return [];
+			}
 
-			foreach (var entry in new DirectoryInfo(folder).EnumerateFileSystemInfos())
+			foreach (var entry in entries)
 			{
 				if (IsAmbiguous(entry.Name))
 					continue;
