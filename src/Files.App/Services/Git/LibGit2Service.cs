@@ -1,3 +1,4 @@
+using Files.App.Utils.Git;
 using LibGit2Sharp;
 using Microsoft.Extensions.Logging;
 using Sentry;
@@ -445,7 +446,7 @@ internal sealed partial class LibGit2Service // : IVersionControl
 					if (signature is not null && !string.IsNullOrWhiteSpace(token))
 					{
 						fetchOptions.CredentialsProvider = (url, user, cred)
-							=> IsGitHubUrl(url)
+							=> GitRemoteUrl.IsGitHubUrl(url)
 								? new UsernamePasswordCredentials
 								{
 									Username = signature.Name,
@@ -505,13 +506,6 @@ internal sealed partial class LibGit2Service // : IVersionControl
 			}
 		}
 	}
-
-	// Only GitHub remotes use the saved GitHub sign-in
-	internal static bool IsGitHubUrl(string? url)
-		=> Uri.TryCreate(url, UriKind.Absolute, out var uri)
-			&& uri.Scheme == Uri.UriSchemeHttps
-			&& uri.IsDefaultPort
-			&& uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase);
 
 	private static bool IsRepoValid(string path)
 	{

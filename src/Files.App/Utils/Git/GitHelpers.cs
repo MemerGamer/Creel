@@ -214,7 +214,7 @@ namespace Files.App.Utils.Git
 				if (!string.IsNullOrWhiteSpace(token))
 				{
 					fetchOptions.CredentialsProvider = (url, user, cred)
-						=> LibGit2Service.IsGitHubUrl(url)
+						=> GitRemoteUrl.IsGitHubUrl(url)
 							? new UsernamePasswordCredentials
 							{
 								Username = signature.Name,
@@ -293,7 +293,7 @@ namespace Files.App.Utils.Git
 				var options = new PushOptions
 				{
 					CredentialsProvider = (url, user, cred)
-						=> LibGit2Service.IsGitHubUrl(url)
+						=> GitRemoteUrl.IsGitHubUrl(url)
 							? new UsernamePasswordCredentials
 							{
 								Username = signature.Name,
