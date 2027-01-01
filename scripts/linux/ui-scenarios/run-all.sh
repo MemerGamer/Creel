@@ -165,6 +165,26 @@ for c in a c d; do
 	drives[s13$c]=""
 	if [[ $# -eq 0 || " $* " == *" s13$c "* ]]; then scenario "s13$c"; fi
 done
+# Upstream pass 13, part 3: container.IsSelected while scrolling (s15a), held arrow keys in Columns (s15c), and lazy restored tabs (s15b).
+about+=(
+	[s15a]="Details with 300 files: select all, scroll down and back, Ctrl+click one row off, scroll away and back"
+	[s15c]="Columns with 8 folders: held Down opens only the last folder and Right focuses it; quick Down, Down, Right opens and focuses F8"
+)
+seed+=([s15a]="$dir/seed-s15a.sh" [s15c]="$dir/seed-s15c.sh")
+for name in s15a s15c; do
+	drives[$name]=""
+	if [[ $# -eq 0 || " $* " == *" $name "* ]]; then scenario "$name"; fi
+done
+if [[ $# -eq 0 || " $* " == *" s15b "* ]]; then
+	echo "::group::scenario s15b: restored tabs built on demand"
+	mkdir -p "$out/s15b"
+	result=PASS
+	bash "$dir/s15b.sh" "$base/s15b" 2>&1 | tee "$out/s15b/check.txt"
+	if [[ "${PIPESTATUS[0]}" != 0 ]] || grep -q '^FAIL' "$out/s15b/check.txt"; then echo "::error::scenario s15b (restored tabs built on demand) failed"; failed=1; result=FAIL; fi
+	cp "$base/s15b"/*.png "$base/s15b"/*.log "$out/s15b/" 2>/dev/null
+	echo "| s15b | 4 restored tabs: titles, lazy listing, open unopened tab, close unopened tab, restart persistence | $result |" >>"$summary"
+	echo "::endgroup::"
+fi
 if [[ $# -eq 0 || " $* " == *" s3a "* ]]; then scenario s3a; fi
 if [[ $# -eq 0 || " $* " == *" s4a "* ]]; then scenario s4a; fi
 # The update path with the real alpha17 release; it starts the apps itself, one after the other on the same home.

@@ -1,0 +1,31 @@
+# Select all, scroll far down and back, Ctrl+click to deselect one row, scroll away and back: every tick must match.
+home="$1"; out="$(dirname "$home")"; dir="$(dirname "$0")"
+
+c1=""
+check_all() {
+	local name="$1"
+	local line count gaps
+	line="$(python3 -I "$dir/check-rows-selected.py" "$out/$name.png")"
+	echo "--- $name: $line"
+	count="$(sed -n 's/^count=\([0-9]*\).*/\1/p' <<<"$line")"
+	gaps="$(sed -n 's/.*gaps=\(\[.*\]\)$/\1/p' <<<"$line")"
+	[[ "${count:-0}" -ge 10 ]] || echo "FAIL: $name has only ${count:-0} checked rows visible (expected >= 10)"
+	[[ "$gaps" == "[]" ]] || echo "FAIL: $name has unselected gap(s) among selected rows: $gaps"
+	if [[ -z "$c1" ]]; then c1="$count"; fi
+}
+
+check_all 01-select-all-top
+check_all 02-select-all-bottom
+check_all 03-select-all-back-top
+check_all 05-after-deselect-bottom
+
+# Verify deselected row in 04 and after scrolling away and back in 06
+for name in 04-deselected-one 06-after-deselect-back-top; do
+	line="$(python3 -I "$dir/check-rows-selected.py" "$out/$name.png")"
+	echo "--- $name: $line"
+	count="$(sed -n 's/^count=\([0-9]*\).*/\1/p' <<<"$line")"
+	gaps="$(sed -n 's/.*gaps=\(\[.*\]\)$/\1/p' <<<"$line")"
+	[[ "${count:-0}" -eq "$((c1 - 1))" ]] || echo "FAIL: $name has ${count:-0} checked rows, expected $((c1 - 1)) (one deselected)"
+	[[ "$gaps" != "[]" ]] || echo "FAIL: $name shows no gap for the deselected row"
+done
+exit 0
