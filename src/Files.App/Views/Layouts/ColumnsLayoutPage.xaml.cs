@@ -514,7 +514,7 @@ namespace Files.App.Views.Layouts
 
 				// Waits for the first items so that the first one is selected, unless the folder is empty or slow to load
 				if (column?.FileList is { IsLoaded: true } fileList &&
-					(fileList.Items.Count > 0 || column.ParentShellPageInstance?.ShellViewModel is { IsLoadingItems: false } || isTimedOut))
+					(fileList.Items.Count > 0 || column.HasCompletedInitialLoad || isTimedOut))
 					MoveFocusToNextBlade(currentBladeIndex);
 				else if (!isTimedOut)
 					timer.Debounce(TryMoveFocus, TimeSpan.FromMilliseconds(16));

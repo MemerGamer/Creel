@@ -46,6 +46,9 @@ namespace Files.App.Views.Layouts
 		// (which has no pointer info) can skip auto-opening folders on right-click.
 		private bool isRightButtonPressed;
 
+		// True after the column finishes at least one folder load, so Right arrow waits for empty vs not-yet-started loads
+		internal bool HasCompletedInitialLoad { get; private set; }
+
 		// The names the column was last sized for while shown, so a tab switch only sizes it again when they change
 		private string[]? fittedNames;
 
@@ -147,9 +150,15 @@ namespace Files.App.Views.Layouts
 		private void OnItemLoadStatusChanged(object? sender, ItemLoadStatusChangedEventArgs args)
 		{
 			if (args.Status is ItemLoadStatusChangedEventArgs.ItemLoadStatus.Starting)
+			{
+				HasCompletedInitialLoad = false;
 				fittedNames = null;
+			}
 			else if (args.Status is ItemLoadStatusChangedEventArgs.ItemLoadStatus.Complete)
+			{
+				HasCompletedInitialLoad = true;
 				FitColumnWidth();
+			}
 		}
 
 		private const int LongestNamesToMeasure = 10;

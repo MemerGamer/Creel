@@ -180,7 +180,7 @@ namespace Files.App.Helpers
 					if (isSelectedTab && !App.AppModel.IsMainWindowClosed)
 					{
 						Interlocked.Increment(ref _titleUpdateVersion);
-						ApplyWindowTitle(tabItem.Description);
+						SafetyExtensions.IgnoreExceptions(() => ApplyWindowTitle(tabItem.Description), App.Logger);
 					}
 				}
 			}

@@ -55,6 +55,7 @@ namespace Files.App.UserControls
 			App.AppModel.PropertyChanged += AppModel_PropertyChanged;
 			foreach (var cmd in Commands) cmd.PropertyChanged += Command_PropertyChanged;
 			SyncViewModelSubscriptions(ViewModel);
+			RefreshLayoutIcon();
 			ApplySortViewLabels();
 			RequestToolbarRefresh(true);
 			UserSettingsService.AppearanceSettingsService.PropertyChanged += AppearanceSettings_PropertyChanged;

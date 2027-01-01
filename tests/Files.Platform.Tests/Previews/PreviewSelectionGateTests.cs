@@ -62,5 +62,17 @@ namespace Files.Platform.Tests.Previews
 			Assert.AreEqual(PreviewSelectionDecision.Delay, gate.Evaluate(500, null, isSelectedItemChange: true));
 			Assert.AreEqual(PreviewSelectionDecision.Delay, gate.Evaluate(1000, item, isSelectedItemChange: false));
 		}
+
+		[TestMethod]
+		public void ExactDelayBoundary_DelaysAt99MsAndShowsImmediatelyAt100Ms()
+		{
+			var gate = new PreviewSelectionGate();
+			var a = new object();
+			var b = new object();
+
+			Assert.AreEqual(PreviewSelectionDecision.ShowImmediately, gate.Evaluate(1000, a, isSelectedItemChange: true));
+			Assert.AreEqual(PreviewSelectionDecision.Delay, gate.Evaluate(1099, b, isSelectedItemChange: true));
+			Assert.AreEqual(PreviewSelectionDecision.ShowImmediately, gate.Evaluate(1199, a, isSelectedItemChange: true));
+		}
 	}
 }

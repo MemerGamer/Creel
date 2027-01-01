@@ -37,12 +37,6 @@ namespace Files.App.Utils.Storage
 		}
 
 		/// <summary>
-		/// Gets whether a thumbnail returned by <see cref="GetIconAsync"/> is already as large as a request of this size returns.
-		/// </summary>
-		public static bool IsFullSize(byte[] thumbnail, uint requestedSize)
-			=> ThumbnailPngSize.IsFullSize(thumbnail, requestedSize, App.AppModel.AppWindowDPI);
-
-		/// <summary>
 		/// Returns overlay for given file or folder
 		/// /// </summary>
 		/// <param name="path"></param>
