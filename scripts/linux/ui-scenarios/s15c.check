@@ -1,0 +1,11 @@
+# Held Down in Columns opens only the folder it stops on, Right focuses it; quick Down, Down, Right opens and focuses F8.
+home="$1"; out="$(dirname "$home")"; cd "$home/Downloads" || exit 0
+echo "--- listing"; find . -type f | sort
+[[ -e F6/f6_item.txt ]] && echo "FAIL: F6/f6_item.txt was not deleted: held Down + Right did not focus F6"
+[[ -e F8/f8_item.txt ]] && echo "FAIL: F8/f8_item.txt was not deleted: quick Down, Down, Right did not focus F8"
+for i in 1 2 3 4 5 7; do
+	[[ -e "F$i/f${i}_item.txt" ]] || echo "FAIL: F$i/f${i}_item.txt was deleted unexpectedly"
+done
+reads="$(grep -c 'operation=folder-enumeration ' "$out/app.log" 2>/dev/null || true)"
+echo "--- folder reads: $reads"
+exit 0

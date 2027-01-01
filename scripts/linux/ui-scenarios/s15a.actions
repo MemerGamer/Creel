@@ -1,0 +1,72 @@
+mousemove 110 222 click 1
+sleep 3
+mousemove 292 169 click 1
+mousemove 1200 10
+sleep 1.5
+shot 01-select-all-top
+mousemove 1258 300
+sleep 0.3
+mousemove 1258 212
+sleep 0.2
+mousedown 1
+sleep 0.1
+mousemove 1258 400
+sleep 0.1
+mousemove 1258 600
+sleep 0.1
+mouseup 1
+mousemove 1200 10
+sleep 1.5
+shot 02-select-all-bottom
+mousemove 1258 300
+sleep 0.3
+mousemove 1258 600
+sleep 0.2
+mousedown 1
+sleep 0.1
+mousemove 1258 400
+sleep 0.1
+mousemove 1258 200
+sleep 0.1
+mousemove 1258 180
+sleep 0.1
+mouseup 1
+mousemove 1200 10
+sleep 1.5
+shot 03-select-all-back-top
+keydown ctrl
+mousemove 450 278 click 1
+keyup ctrl
+mousemove 1200 10
+sleep 1
+shot 04-deselected-one
+mousemove 1258 300
+sleep 0.3
+mousemove 1258 212
+sleep 0.2
+mousedown 1
+sleep 0.1
+mousemove 1258 400
+sleep 0.1
+mousemove 1258 600
+sleep 0.1
+mouseup 1
+mousemove 1200 10
+sleep 1.5
+shot 05-after-deselect-bottom
+mousemove 1258 300
+sleep 0.3
+mousemove 1258 600
+sleep 0.2
+mousedown 1
+sleep 0.1
+mousemove 1258 400
+sleep 0.1
+mousemove 1258 200
+sleep 0.1
+mousemove 1258 180
+sleep 0.1
+mouseup 1
+mousemove 1200 10
+sleep 1.5
+shot 06-after-deselect-back-top

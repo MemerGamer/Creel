@@ -123,20 +123,24 @@ namespace Files.App.UserControls.TabBar
 
 		private async void TabViewItem_Drop(object sender, DragEventArgs e)
 		{
-			if (sender is not TabViewItem { DataContext: TabBarItem { TabItemContent: { } tabContent } })
+			if (sender is not TabViewItem { DataContext: TabBarItem tabItem })
 				return;
 
 			dragOverRevision++;
 			SetDropTargetTabViewItem(null);
 
-			await tabContent.TabItemDrop(sender, e);
+			if (tabItem.TabItemContent is { } tabContent)
+				await tabContent.TabItemDrop(sender, e);
 			HorizontalTabView.CanReorderTabs = true;
 			tabHoverTimer.Stop();
 		}
 
 		private async void TabViewItem_DragEnter(object sender, DragEventArgs e)
 		{
-			if (sender is not TabViewItem { DataContext: TabBarItem { TabItemContent: { } tabContent } } tabViewItem)
+			if (sender is not TabViewItem { DataContext: TabBarItem tabItem } tabViewItem)
+				return;
+
+			if (tabItem.TabItemContent is not { } tabContent)
 				return;
 
 			var revision = ++dragOverRevision;

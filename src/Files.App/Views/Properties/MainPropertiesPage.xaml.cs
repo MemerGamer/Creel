@@ -67,7 +67,7 @@ namespace Files.App.Views.Properties
 			AppThemeModeService.AppThemeModeChanged += AppThemeModeService_AppThemeModeChanged;
 			Window.Closed += Window_Closed;
 
-			AppThemeModeService.ApplyResources();
+			AppThemeModeService.SetAppThemeMode(Window, Window.AppWindow.TitleBar, AppThemeModeService.AppThemeMode, false);
 			UpdatePageLayout(this.Width);
 			PropertiesSidebar.SelectedItem = MainPropertiesViewModel.SelectedNavigationItem;
 			Window.RaiseSetTitleBarDragRegion(SetTitleBarDragRegion);

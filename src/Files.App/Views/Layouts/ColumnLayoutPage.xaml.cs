@@ -27,6 +27,11 @@ namespace Files.App.Views.Layouts
 		// Fields
 
 		private readonly DispatcherQueueTimer doubleClickTimer;
+		private readonly DispatcherQueueTimer keyboardOpenTimer;
+		private readonly PointerEventHandler pointerPressedAlwaysHandler;
+
+		// True while the selection is being moved with the keyboard, until the next pointer press
+		private bool isSelectingWithKeyboard;
 
 		private ColumnsLayoutPage? columnsOwner;
 
@@ -40,6 +45,12 @@ namespace Files.App.Views.Layouts
 		// True if the most recent PointerPressed had the right button down, so SelectionChanged
 		// (which has no pointer info) can skip auto-opening folders on right-click.
 		private bool isRightButtonPressed;
+
+		// True after the column finishes at least one folder load, so Right arrow waits for empty vs not-yet-started loads
+		internal bool HasCompletedInitialLoad { get; private set; }
+
+		// The names the column was last sized for while shown, so a tab switch only sizes it again when they change
+		private string[]? fittedNames;
 
 		public event EventHandler? ItemInvoked;
 		public event EventHandler? ItemTapped;
@@ -94,6 +105,11 @@ namespace Files.App.Views.Layouts
 			storageArchiveService.CompressionCompleted += StorageArchiveService_CompressionCompleted;
 
 			doubleClickTimer = DispatcherQueue.CreateTimer();
+			keyboardOpenTimer = DispatcherQueue.CreateTimer();
+
+			// Also for presses the items handle themselves, so a click right after a key opens its folder at once
+			pointerPressedAlwaysHandler = new PointerEventHandler(FileList_PointerPressedAlways);
+			FileList.AddHandler(PointerPressedEvent, pointerPressedAlwaysHandler, true);
 		}
 
 		[DynamicWindowsRuntimeCast(typeof(Style))]
@@ -133,8 +149,16 @@ namespace Files.App.Views.Layouts
 
 		private void OnItemLoadStatusChanged(object? sender, ItemLoadStatusChangedEventArgs args)
 		{
-			if (args.Status is ItemLoadStatusChangedEventArgs.ItemLoadStatus.Complete)
+			if (args.Status is ItemLoadStatusChangedEventArgs.ItemLoadStatus.Starting)
+			{
+				HasCompletedInitialLoad = false;
+				fittedNames = null;
+			}
+			else if (args.Status is ItemLoadStatusChangedEventArgs.ItemLoadStatus.Complete)
+			{
+				HasCompletedInitialLoad = true;
 				FitColumnWidth();
+			}
 		}
 
 		private const int LongestNamesToMeasure = 10;
@@ -144,23 +168,28 @@ namespace Files.App.Views.Layouts
 			// The width is measured from the rows, which exist once the list is laid out
 			FileList.UpdateLayout();
 
+			var names = GetLongestNames();
 			var currentBladeIndex = (ParentShellPageInstance is ColumnShellPage associatedColumnShellPage) ? associatedColumnShellPage.ColumnParams?.Column ?? 0 : 0;
-			this.FindAscendant<ColumnsLayoutPage>()?.SetWidth(currentBladeIndex, MeasureLongestNameWidth());
+			this.FindAscendant<ColumnsLayoutPage>()?.SetWidth(currentBladeIndex, MeasureNameWidth(names));
+			fittedNames = FileList.IsLoaded ? names : null;
+		}
+
+		private string[] GetLongestNames()
+		{
+			return ParentShellPageInstance?.ShellViewModel?.FilesAndFolders
+				.Select(item => item.Name ?? string.Empty)
+				.OrderByDescending(name => name.Length)
+				.Take(LongestNamesToMeasure)
+				.Where(name => name.Length > 0)
+				.ToArray() ?? [];
 		}
 
 		/// <summary>
 		/// Measures the longest item names, since rows only exist for the items on screen.
 		/// </summary>
-		private double MeasureLongestNameWidth()
+		private double MeasureNameWidth(string[] names)
 		{
-			var names = ParentShellPageInstance?.ShellViewModel?.FilesAndFolders
-				.Select(item => item.Name ?? string.Empty)
-				.OrderByDescending(name => name.Length)
-				.Take(LongestNamesToMeasure)
-				.Where(name => name.Length > 0)
-				.ToArray();
-
-			if (names is null || names.Length == 0)
+			if (names.Length == 0)
 				return 0;
 
 			var measuringBlock = new TextBlock();
@@ -194,10 +223,12 @@ namespace Files.App.Views.Layouts
 			}
 
 			var shellViewModel = ParentShellPageInstance.GetRequiredShellViewModel();
+			shellViewModel.ItemLoadStatusChanged -= OnItemLoadStatusChanged;
 			shellViewModel.ItemLoadStatusChanged += OnItemLoadStatusChanged;
 
 			// The items can finish loading before the list does
-			if (!shellViewModel.IsLoadingItems && shellViewModel.FilesAndFolders.Count > 0)
+			if (!shellViewModel.IsLoadingItems && shellViewModel.FilesAndFolders.Count > 0 &&
+				(fittedNames is null || !fittedNames.SequenceEqual(GetLongestNames())))
 				FitColumnWidth();
 		}
 
@@ -340,6 +371,7 @@ namespace Files.App.Views.Layouts
 				NotifyPropertyChanged(nameof(IconBoxSize));
 
 				// Update the container style to match the item size
+				fittedNames = null;
 				SetItemContainerStyle();
 
 				// Restore correct scroll position
@@ -459,6 +491,9 @@ namespace Files.App.Views.Layouts
 			if (openedFolderItem is not null)
 				openedFolderItem.PropertyChanged -= OpenedFolderItem_PropertyChanged;
 
+			FileList.RemoveHandler(PointerPressedEvent, pointerPressedAlwaysHandler);
+			keyboardOpenTimer.Stop();
+
 			base.Dispose();
 			columnsOwner = null;
 		}
@@ -473,7 +508,15 @@ namespace Files.App.Views.Layouts
 
 			if (SelectedItems?.Count == 1 && SelectedItem?.PrimaryItemAttribute is StorageItemTypes.Folder)
 			{
-				TryOpenSelectedFolder();
+				// A folder selected with the keyboard opens at once, but while the keys follow each other quickly,
+				// e.g. when Down is held, the folder opened before is closed and only the one the selection stops on is opened
+				if (!isSelectingWithKeyboard || !keyboardOpenTimer.IsRunning)
+					TryOpenSelectedFolder();
+				else if (openedFolderPresenter is not null)
+					CloseFolder();
+
+				if (isSelectingWithKeyboard)
+					keyboardOpenTimer.Debounce(OpenFolderSelectedWithKeyboard, TimeSpan.FromMilliseconds(150));
 			}
 			else if (SelectedItems?.Count > 1
 				|| SelectedItem?.PrimaryItemAttribute is StorageItemTypes.File
@@ -484,6 +527,12 @@ namespace Files.App.Views.Layouts
 			{
 				CloseFolder();
 			}
+		}
+
+		private void OpenFolderSelectedWithKeyboard()
+		{
+			if (SelectedItems?.Count == 1 && SelectedItem?.PrimaryItemAttribute is StorageItemTypes.Folder)
+				TryOpenSelectedFolder();
 		}
 
 		private void TryOpenSelectedFolder()
@@ -553,6 +602,13 @@ namespace Files.App.Views.Layouts
 			ClearOpenedFolderSelectionIndicator();
 		}
 
+		private void FileList_PointerPressedAlways(object sender, PointerRoutedEventArgs e)
+		{
+			isSelectingWithKeyboard = false;
+			keyboardOpenTimer.Stop();
+			columnsOwner?.CancelPendingFocus();
+		}
+
 		private void FileList_RightTapped(object sender, RightTappedRoutedEventArgs e)
 		{
 			if (!IsRenamingItem)
@@ -570,6 +626,7 @@ namespace Files.App.Views.Layouts
 			// falls back to the helper's "null is mouse-like" semantics instead of using a stale device.
 			lastPointerDeviceType = null;
 			isRightButtonPressed = false;
+			isSelectingWithKeyboard = true;
 
 			if
 			(
@@ -619,7 +676,9 @@ namespace Files.App.Views.Layouts
 			}
 			else if (e.Key == VirtualKey.Up || e.Key == VirtualKey.Down)
 			{
-				ClearOpenedFolderSelectionIndicator();
+				// While the keys follow each other quickly, the opened folder stays marked so that the next selection change closes its column
+				if (!keyboardOpenTimer.IsRunning)
+					ClearOpenedFolderSelectionIndicator();
 
 				// If list has only one item, select it on arrow down/up (#5681)
 				if (!IsItemSelected)
@@ -630,6 +689,7 @@ namespace Files.App.Views.Layouts
 			}
 			else if (e.Key == VirtualKey.Left) // Left arrow: select parent folder (previous column)
 			{
+				keyboardOpenTimer.Stop();
 				var currentBladeIndex = (ParentShellPageInstance is ColumnShellPage associatedColumnShellPage)
 					? associatedColumnShellPage.ColumnParams!.Column
 					: 0;
@@ -643,7 +703,17 @@ namespace Files.App.Views.Layouts
 				var currentBladeIndex = (ParentShellPageInstance is ColumnShellPage associatedColumnShellPage)
 					? associatedColumnShellPage.ColumnParams!.Column
 					: 0;
-				this.FindAscendant<ColumnsLayoutPage>()?.MoveFocusToNextBlade(currentBladeIndex + 1);
+				var owner = this.FindAscendant<ColumnsLayoutPage>();
+
+				// Open the folder the keys stopped on now rather than after the delay, and move to its column once its page is ready
+				if (keyboardOpenTimer.IsRunning)
+				{
+					keyboardOpenTimer.Stop();
+					OpenFolderSelectedWithKeyboard();
+					owner?.MoveFocusToNextBladeWhenReady(currentBladeIndex + 1);
+				}
+				else
+					owner?.MoveFocusToNextBlade(currentBladeIndex + 1);
 				e.Handled = true;
 			}
 		}

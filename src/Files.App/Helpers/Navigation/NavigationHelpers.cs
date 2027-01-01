@@ -107,7 +107,8 @@ namespace Files.App.Helpers
 				Header = null,
 				IconSource = null,
 				Description = null,
-				ToolTipText = null
+				ToolTipText = null,
+				LoadContentOnDemand = !switchToNewTab
 			};
 
 			tabItem.NavigationParameter = new TabBarItemParameter()
@@ -172,6 +173,15 @@ namespace Files.App.Helpers
 					tabItem.IconSource = result.Item2;
 					tabItem.ToolTipText = result.Item3;
 					RefreshTabPathHints();
+
+					var isSelectedTab = OperatingSystem.IsLinux()
+						? tabItem == SelectedWindowTab
+						: tabItem == MainPageViewModel.SelectedTabItem;
+					if (isSelectedTab && !App.AppModel.IsMainWindowClosed)
+					{
+						Interlocked.Increment(ref _titleUpdateVersion);
+						SafetyExtensions.IgnoreExceptions(() => ApplyWindowTitle(tabItem.Description), App.Logger);
+					}
 				}
 			}
 		}
@@ -407,13 +417,16 @@ namespace Files.App.Helpers
 					? version == _titleUpdateVersion && selectedTab == SelectedWindowTab
 					: navigationArg == MainPageViewModel.SelectedTabItem?.NavigationParameter?.NavigationParameter;
 				if (isCurrent)
-				{
-					var title = $"{windowTitle} - {Strings.DesktopAppDisplayName.GetLocalizedResource()}";
-					title = Files.Platform.Posix.WindowTitle.Sanitize(MainWindow.FormatRootModeTitle(title));
-					MainWindow.Instance.UpdateWindowTitle(title);
-					MainWindow.Instance.AppWindow.Title = title;
-				}
+					ApplyWindowTitle(windowTitle);
 			});
+		}
+
+		private static void ApplyWindowTitle(string? windowTitle)
+		{
+			var title = $"{windowTitle} - {Strings.DesktopAppDisplayName.GetLocalizedResource()}";
+			title = Files.Platform.Posix.WindowTitle.Sanitize(MainWindow.FormatRootModeTitle(title));
+			MainWindow.Instance.UpdateWindowTitle(title);
+			MainWindow.Instance.AppWindow.Title = title;
 		}
 
 		public static async void Control_ContentChanged(object? sender, TabBarItemParameter e)
@@ -425,8 +438,6 @@ namespace Files.App.Helpers
 			if (matchingTabItem is null)
 				return;
 
-			if (OperatingSystem.IsLinux() && matchingTabItem == SelectedWindowTab)
-				await UpdateInstancePropertiesAsync(e.NavigationParameter);
 			await UpdateTabInfoAsync(matchingTabItem, e.NavigationParameter);
 		}
 

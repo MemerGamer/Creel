@@ -1506,7 +1506,13 @@ namespace Files.App.ViewModels
 							cancellationToken);
 
 					cancellationToken.ThrowIfCancellationRequested();
-					loadNonCachedThumbnail = true;
+
+					// A full-size cached image thumbnail is what the non-cached request returns; other types, such as videos, can be cached at lower quality
+					loadNonCachedThumbnail = ThumbnailPngSize.ShouldFetchNonCachedThumbnail(
+						result,
+						FileExtensionHelpers.IsImageFile(item.FileExtension),
+						thumbnailSize,
+						App.AppModel.AppWindowDPI);
 				}
 
 				// Skip the per-item icon fetch when the preloaded per-extension icon cannot differ from the final icon

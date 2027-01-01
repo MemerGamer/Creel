@@ -6,6 +6,7 @@ using Files.App.Controls;
 using Files.App.ViewModels.Layouts;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 using Windows.Storage;
 using static Files.App.Helpers.PathNormalization;
@@ -210,6 +211,7 @@ namespace Files.App.Views.Layouts
 		public override void Dispose()
 		{
 			base.Dispose();
+			CancelPendingFocus();
 
 			var columnHostItems = ColumnHost.Items.OfType<BladeItem>().Select(blade => blade.Content as Frame).ToList();
 			foreach (var frame in columnHostItems)
@@ -422,6 +424,7 @@ namespace Files.App.Views.Layouts
 		[WinRT.DynamicWindowsRuntimeCast(typeof(ListViewItem))]
 		public void MoveFocusToPreviousBlade(int currentBladeIndex)
 		{
+			CancelPendingFocus();
 			if (currentBladeIndex <= 0)
 				return;
 
@@ -478,6 +481,47 @@ namespace Files.App.Views.Layouts
 			else
 				next.FileList.Focus(FocusState.Programmatic);
 		}
+
+		private Microsoft.UI.Dispatching.DispatcherQueueTimer? pendingFocusTimer;
+
+		/// <summary>
+		/// Moves the focus to the next column once its items are shown, such as right after the column was opened.
+		/// </summary>
+		[WinRT.DynamicWindowsRuntimeCast(typeof(DependencyObject))]
+		public void MoveFocusToNextBladeWhenReady(int currentBladeIndex)
+		{
+			CancelPendingFocus();
+			if (currentBladeIndex <= 0 || currentBladeIndex >= ColumnHost.ActiveBlades.Count)
+				return;
+
+			var sourceBlade = ColumnHost.ActiveBlades[currentBladeIndex - 1];
+			var targetBlade = ColumnHost.ActiveBlades[currentBladeIndex];
+			var deadline = Environment.TickCount64 + 1000;
+			var timer = pendingFocusTimer ??= DispatcherQueue.CreateTimer();
+			TryMoveFocus();
+
+			// The column's page is set a few dispatcher turns after it's opened and its items arrive after that, so it's checked until then
+			void TryMoveFocus()
+			{
+				// Gives up if the column was replaced or closed, or the focus left the column the key was pressed in
+				if (XamlRoot is null ||
+					ColumnHost.ActiveBlades.ElementAtOrDefault(currentBladeIndex) != targetBlade ||
+					(FocusManager.GetFocusedElement(XamlRoot) as DependencyObject)?.FindAscendant<BladeItem>() != sourceBlade)
+					return;
+
+				var column = RetrieveBladeColumnViewBase(targetBlade);
+				var isTimedOut = Environment.TickCount64 > deadline;
+
+				// Waits for the first items so that the first one is selected, unless the folder is empty or slow to load
+				if (column?.FileList is { IsLoaded: true } fileList &&
+					(fileList.Items.Count > 0 || column.HasCompletedInitialLoad || isTimedOut))
+					MoveFocusToNextBlade(currentBladeIndex);
+				else if (!isTimedOut)
+					timer.Debounce(TryMoveFocus, TimeSpan.FromMilliseconds(16));
+			}
+		}
+
+		public void CancelPendingFocus() => pendingFocusTimer?.Stop();
 
 		[WinRT.DynamicWindowsRuntimeCast(typeof(Frame))]
 		private ColumnLayoutPage? RetrieveBladeColumnViewBase(BladeItem blade)

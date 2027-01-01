@@ -30,6 +30,8 @@ namespace Files.App.UserControls
 		private Style? appliedLayoutIconStyle;
 		private readonly IContentPageContext PageContext = Ioc.Default.GetRequiredService<IContentPageContext>();
 		private UserControls.Menus.FileTagsContextMenu? editTagsMenu;
+		private NavigationToolbarViewModel? subscribedViewModel;
+		private CurrentInstanceViewModel? subscribedInstanceViewModel;
 		private int openWithFlyoutRequestId;
 		private readonly List<Action> toggleButtonDetachActions = new();
 
@@ -52,6 +54,8 @@ namespace Files.App.UserControls
 		{
 			App.AppModel.PropertyChanged += AppModel_PropertyChanged;
 			foreach (var cmd in Commands) cmd.PropertyChanged += Command_PropertyChanged;
+			SyncViewModelSubscriptions(ViewModel);
+			RefreshLayoutIcon();
 			ApplySortViewLabels();
 			RequestToolbarRefresh(true);
 			UserSettingsService.AppearanceSettingsService.PropertyChanged += AppearanceSettings_PropertyChanged;
@@ -60,6 +64,8 @@ namespace Files.App.UserControls
 		private void Toolbar_Unloaded(object sender, RoutedEventArgs e)
 		{
 			toolbarRefreshTimer.Stop();
+			layoutIconTimer.Stop();
+			SyncViewModelSubscriptions(null);
 			App.AppModel.PropertyChanged -= AppModel_PropertyChanged;
 			foreach (var cmd in Commands) cmd.PropertyChanged -= Command_PropertyChanged;
 			DetachToggleButtons();
@@ -80,19 +86,50 @@ namespace Files.App.UserControls
 				RequestToolbarRefresh(true);
 		}
 
-		partial void OnViewModelChanged(NavigationToolbarViewModel? newValue)
+		private (bool ViewModelChanged, bool InstanceViewModelChanged) SyncViewModelSubscriptions(NavigationToolbarViewModel? viewModel)
 		{
-			if (newValue is not null)
+			var instanceViewModel = viewModel?.InstanceViewModel;
+			bool vmChanged = false;
+			bool instanceChanged = false;
+
+			if (!ReferenceEquals(viewModel, subscribedViewModel))
 			{
-				newValue.PropertyChanged += ViewModel_PropertyChanged;
-				RefreshLayoutIcon();
+				if (subscribedViewModel is not null)
+					subscribedViewModel.PropertyChanged -= ViewModel_PropertyChanged;
+
+				subscribedViewModel = viewModel;
+				if (subscribedViewModel is not null)
+					subscribedViewModel.PropertyChanged += ViewModel_PropertyChanged;
+
+				vmChanged = true;
 			}
 
-			if (newValue?.InstanceViewModel is not null)
+			if (!ReferenceEquals(instanceViewModel, subscribedInstanceViewModel))
 			{
-				newValue.InstanceViewModel.PropertyChanged += InstanceViewModel_PropertyChanged;
-				RequestToolbarRefresh(true);
+				if (subscribedInstanceViewModel is not null)
+					subscribedInstanceViewModel.PropertyChanged -= InstanceViewModel_PropertyChanged;
+
+				subscribedInstanceViewModel = instanceViewModel;
+				if (subscribedInstanceViewModel is not null)
+					subscribedInstanceViewModel.PropertyChanged += InstanceViewModel_PropertyChanged;
+
+				instanceChanged = true;
 			}
+
+			return (vmChanged, instanceChanged);
+		}
+
+		partial void OnViewModelChanged(NavigationToolbarViewModel? newValue)
+		{
+			// This also runs when MainPage sets the same view model again, which it does on every navigation.
+			// The toolbar is then still refreshed, but once the navigation is done instead of in the middle of it.
+			var (vmChanged, instanceChanged) = SyncViewModelSubscriptions(newValue);
+
+			if (vmChanged && newValue is not null)
+				RefreshLayoutIcon();
+
+			if (newValue?.InstanceViewModel is not null)
+				RequestToolbarRefresh(instanceChanged);
 		}
 
 		private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)

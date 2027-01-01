@@ -102,6 +102,8 @@
         <Compile Include="../../src/Files.App/Utils/StatusCenter/CloseGuard.cs" Link="StatusCenter/CloseGuard.cs" />
         <Compile Include="../../src/Files.App/Helpers/ItemNameList.cs" Link="StatusCenter/ItemNameList.cs" />
         <Compile Include="../../src/Files.App/Utils/Git/GitRemoteUrl.cs" Link="Git/GitRemoteUrl.cs" />
+        <Compile Include="../../src/Files.App/Utils/Storage/Helpers/ThumbnailPngSize.cs" Link="Thumbnails/ThumbnailPngSize.cs" />
+        <Compile Include="../../src/Files.App/ViewModels/UserControls/Previews/PreviewSelectionGate.cs" Link="Previews/PreviewSelectionGate.cs" />
     </ItemGroup>
 
     <ItemGroup>

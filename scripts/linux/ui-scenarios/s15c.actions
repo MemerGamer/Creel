@@ -1,0 +1,35 @@
+mousemove 110 222 click 1
+sleep 3
+shot 01-columns-root
+mousemove 340 160 click 1
+mousemove 1200 10
+sleep 1.5
+shot 02-f1-open
+key --repeat 5 --delay 50 Down
+sleep 1.5
+shot 03-after-hold-down
+key Right
+sleep 1.5
+shot 04-after-right
+key shift+Delete
+sleep 1.5
+shot 05-confirm-hold
+key Return
+sleep 1.5
+key Return
+sleep 1
+mousemove 340 343 click 1
+mousemove 1200 10
+sleep 0.5
+key --repeat 2 --delay 40 Down
+key Right
+sleep 2
+shot 06-after-quick-down-down-right
+key shift+Delete
+sleep 1.5
+shot 07-confirm-quick
+key Return
+sleep 1.5
+key Return
+sleep 1
+shot 08-after-quick-delete
