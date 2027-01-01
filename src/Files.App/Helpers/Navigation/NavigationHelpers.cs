@@ -107,7 +107,8 @@ namespace Files.App.Helpers
 				Header = null,
 				IconSource = null,
 				Description = null,
-				ToolTipText = null
+				ToolTipText = null,
+				LoadContentOnDemand = !switchToNewTab
 			};
 
 			tabItem.NavigationParameter = new TabBarItemParameter()
