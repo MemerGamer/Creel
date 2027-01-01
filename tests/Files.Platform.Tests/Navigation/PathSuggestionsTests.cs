@@ -222,14 +222,29 @@ namespace Files.Platform.Tests.Navigation
 		}
 
 		[TestMethod]
-		public async Task GetSuggestions_StopsEarlyOnHugeFolderAndOnCancellation()
+		public async Task GetSuggestions_MatchesDecomposedAndComposedAccents()
 		{
-			var huge = new CountingEnumerator(100_000);
-			var results = await PathSuggestions.GetSuggestionsAsync(
-				huge, "/huge", "dir", 10, showHidden: false, showDot: false, NaturalComparison);
+			var decomposed = "cafe\u0301";
+			var composed = "caf\u00e9";
+			var enumerator = new NamedEnumerator([decomposed]);
 
-			Assert.AreEqual(10, results.Count);
-			Assert.AreEqual(PathSuggestions.DefaultMaxScannedEntries, huge.Yielded);
+			var exact = await PathSuggestions.GetSuggestionsAsync(
+				enumerator, "/accents", composed, 10, showHidden: false, showDot: false, NaturalComparison);
+			CollectionAssert.AreEqual(new[] { decomposed }, exact.Select(r => r.DisplayName).ToArray());
+
+			var fold = await PathSuggestions.GetSuggestionsAsync(
+				enumerator, "/accents", "CAF\u00c9", 10, showHidden: false, showDot: false, NaturalComparison);
+			CollectionAssert.AreEqual(new[] { decomposed }, fold.Select(r => r.DisplayName).ToArray());
+		}
+
+		[TestMethod]
+		public async Task GetSuggestions_FindsMatchPast4096AndStopsEarlyOnCancellation()
+		{
+			var huge = new CountingEnumerator(5_000, matchNameAt: 4_900, matchName: "late-target");
+			var results = await PathSuggestions.GetSuggestionsAsync(
+				huge, "/huge", "late-", 10, showHidden: false, showDot: false, NaturalComparison);
+
+			CollectionAssert.AreEqual(new[] { "late-target" }, results.Select(r => r.DisplayName).ToArray());
 
 			using var cts = new CancellationTokenSource();
 			var cancelling = new CountingEnumerator(100_000, cancelAfter: 25, cts: cts);
@@ -239,7 +254,51 @@ namespace Files.Platform.Tests.Navigation
 			Assert.IsLessThanOrEqualTo(26, cancelling.Yielded);
 		}
 
-		private sealed class CountingEnumerator(int totalEntries, int cancelAfter = int.MaxValue, CancellationTokenSource? cts = null) : IFileSystemEnumerator
+		private sealed class NamedEnumerator(IReadOnlyList<string> names) : IFileSystemEnumerator
+		{
+			public async IAsyncEnumerable<FileSystemEntryInfo> EnumerateAsync(
+				string folderPath,
+				FileSystemEnumerationOptions? options = null,
+				[EnumeratorCancellation] CancellationToken cancellationToken = default)
+			{
+				await Task.Yield();
+				if (folderPath != "/accents")
+					yield break;
+
+				foreach (var name in names)
+				{
+					cancellationToken.ThrowIfCancellationRequested();
+					yield return new FileSystemEntryInfo(
+						name,
+						$"{folderPath}/{name}",
+						IsDirectory: true,
+						IsSymlink: false,
+						IsBrokenSymlink: false,
+						LinkTarget: null,
+						IsHidden: false,
+						IsReadOnly: false,
+						Length: 0,
+						DateTime.UnixEpoch,
+						DateTime.UnixEpoch,
+						DateTime.UnixEpoch,
+						FileAttributes.Directory,
+						UnixMode: null);
+				}
+			}
+
+			public IAsyncEnumerable<IReadOnlyList<FileSystemEntryInfo>> EnumerateBatchesAsync(
+				string folderPath,
+				FileSystemEnumerationOptions? options = null,
+				CancellationToken cancellationToken = default)
+				=> throw new NotSupportedException();
+		}
+
+		private sealed class CountingEnumerator(
+			int totalEntries,
+			int cancelAfter = int.MaxValue,
+			CancellationTokenSource? cts = null,
+			int matchNameAt = -1,
+			string? matchName = null) : IFileSystemEnumerator
 		{
 			public int Yielded { get; private set; }
 
@@ -249,6 +308,9 @@ namespace Files.Platform.Tests.Navigation
 				[EnumeratorCancellation] CancellationToken cancellationToken = default)
 			{
 				await Task.Yield();
+				if (folderPath != "/huge")
+					yield break;
+
 				for (var i = 0; i < totalEntries; i++)
 				{
 					cancellationToken.ThrowIfCancellationRequested();
@@ -256,7 +318,7 @@ namespace Files.Platform.Tests.Navigation
 					if (Yielded == cancelAfter)
 						cts?.Cancel();
 
-					var name = $"dir{i:D6}";
+					var name = i == matchNameAt && matchName is not null ? matchName : $"dir{i:D6}";
 					yield return new FileSystemEntryInfo(
 						name,
 						$"{folderPath}/{name}",

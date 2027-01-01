@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Files.Platform.Abstractions.Enumeration;
@@ -22,11 +23,6 @@ namespace Files.Platform.Posix.Navigation
 	/// </summary>
 	public static class PathSuggestions
 	{
-		/// <summary>
-		/// Maximum number of directory entries inspected for a single folder lookup so very large folders stop early.
-		/// </summary>
-		public const int DefaultMaxScannedEntries = 4_096;
-
 		private const int EnumerationBatchSize = 64;
 
 		/// <summary>
@@ -87,13 +83,12 @@ namespace Files.Platform.Posix.Navigation
 			bool showHidden,
 			bool showDot,
 			Comparison<string> nameComparison,
-			CancellationToken cancellationToken = default,
-			int maxScannedEntries = DefaultMaxScannedEntries)
+			CancellationToken cancellationToken = default)
 		{
 			ArgumentNullException.ThrowIfNull(enumerator);
 			ArgumentNullException.ThrowIfNull(nameComparison);
 
-			if (maxCount <= 0 || maxScannedEntries <= 0 || string.IsNullOrEmpty(parentPath))
+			if (maxCount <= 0 || string.IsNullOrEmpty(parentPath))
 				return [];
 
 			var matches = await ListMatchingFoldersAsync(
@@ -104,8 +99,7 @@ namespace Files.Platform.Posix.Navigation
 				showHidden,
 				showDot,
 				nameComparison,
-				cancellationToken,
-				maxScannedEntries).ConfigureAwait(false);
+				cancellationToken).ConfigureAwait(false);
 
 			if (matches.Count == 0)
 				return [];
@@ -125,8 +119,7 @@ namespace Files.Platform.Posix.Navigation
 					showHidden,
 					showDot,
 					nameComparison,
-					cancellationToken,
-					maxScannedEntries).ConfigureAwait(false);
+					cancellationToken).ConfigureAwait(false);
 
 				foreach (var (name, fullPath) in subMatches)
 					results.Add(new PathSuggestion(fullPath, Path.Combine(first.Name, name)));
@@ -143,15 +136,14 @@ namespace Files.Platform.Posix.Navigation
 			bool showHidden,
 			bool showDot,
 			Comparison<string> nameComparison,
-			CancellationToken cancellationToken,
-			int maxScannedEntries)
+			CancellationToken cancellationToken)
 		{
 			var effectiveShowDot = showDot || nameFilter.StartsWith('.');
 			var includeHidden = showHidden || effectiveShowDot;
 			var options = new FileSystemEnumerationOptions { IncludeHidden = includeHidden, BatchSize = EnumerationBatchSize };
+			var normalizedFilter = NormalizeFormC(nameFilter);
 			var exact = new List<(string Name, string FullPath)>(Math.Min(maxCount, 16));
 			var other = new List<(string Name, string FullPath)>(Math.Min(maxCount, 16));
-			var scanned = 0;
 
 			try
 			{
@@ -159,26 +151,23 @@ namespace Files.Platform.Posix.Navigation
 				{
 					cancellationToken.ThrowIfCancellationRequested();
 
-					if (entry.IsDirectory)
-					{
-						var isDot = entry.Name.StartsWith('.');
-						if (isDot ? effectiveShowDot : !entry.IsHidden || showHidden)
-						{
-							if (nameFilter.Length == 0 || entry.Name.StartsWith(nameFilter, StringComparison.Ordinal))
-							{
-								InsertBounded(exact, (entry.Name, entry.FullPath), maxCount, nameComparison);
-								if (exact.Count == maxCount && other.Count > 0)
-									other.Clear();
-							}
-							else if (exact.Count < maxCount && entry.Name.StartsWith(nameFilter, StringComparison.OrdinalIgnoreCase))
-							{
-								InsertBounded(other, (entry.Name, entry.FullPath), maxCount - exact.Count, nameComparison);
-							}
-						}
-					}
+					if (!entry.IsDirectory)
+						continue;
 
-					if (++scanned >= maxScannedEntries)
-						break;
+					var isDot = entry.Name.StartsWith('.');
+					if (isDot ? !effectiveShowDot : entry.IsHidden && !showHidden)
+						continue;
+
+					if (normalizedFilter.Length == 0 || StartsWithNormalized(entry.Name, normalizedFilter, StringComparison.Ordinal))
+					{
+						InsertBounded(exact, (entry.Name, entry.FullPath), maxCount, nameComparison);
+						if (exact.Count == maxCount && other.Count > 0)
+							other.Clear();
+					}
+					else if (exact.Count < maxCount && StartsWithNormalized(entry.Name, normalizedFilter, StringComparison.OrdinalIgnoreCase))
+					{
+						InsertBounded(other, (entry.Name, entry.FullPath), maxCount - exact.Count, nameComparison);
+					}
 				}
 			}
 			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
@@ -194,6 +183,37 @@ namespace Files.Platform.Posix.Navigation
 			}
 
 			return exact;
+		}
+
+		private static string NormalizeFormC(string value)
+		{
+			if (value.Length == 0)
+				return value;
+
+			try
+			{
+				return value.IsNormalized(NormalizationForm.FormC) ? value : value.Normalize(NormalizationForm.FormC);
+			}
+			catch (ArgumentException)
+			{
+				return value;
+			}
+		}
+
+		private static bool StartsWithNormalized(string name, string normalizedFilter, StringComparison comparison)
+		{
+			if (name.StartsWith(normalizedFilter, comparison))
+				return true;
+
+			try
+			{
+				return !name.IsNormalized(NormalizationForm.FormC)
+					&& name.Normalize(NormalizationForm.FormC).StartsWith(normalizedFilter, comparison);
+			}
+			catch (ArgumentException)
+			{
+				return false;
+			}
 		}
 
 		private static void InsertBounded(
