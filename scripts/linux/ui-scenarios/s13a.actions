@@ -13,7 +13,7 @@ shot 02-before-burst
 run scripts/linux/ui-scenarios/create-stream.sh /tmp/lf-ui/s13a/home/Downloads 40
 sleep 2
 shot 03-after-burst
-type --delay 40 -ok
+type --delay 40 _ok
 sleep 0.5
 key Return
 sleep 2

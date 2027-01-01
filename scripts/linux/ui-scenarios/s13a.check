@@ -1,6 +1,6 @@
 # Rename survives a burst of files being created in the same folder. $1 is the sandbox home.
 home="$1"; cd "$home/Downloads" || exit 0
 echo "--- listing"; ls -1 | sort | head -n 5; echo "..."; ls -1 | sort | tail -n 5; echo "... total: $(ls -1 | wc -l)"
-[[ -e renamed-ok.txt ]] || echo "FAIL: renamed-ok.txt does not exist: renaming was cancelled by the watcher burst"
+[[ -e renamed_ok.txt ]] || echo "FAIL: renamed_ok.txt does not exist: renaming was cancelled by the watcher burst"
 [[ -e zeta.txt ]] && echo "FAIL: zeta.txt still exists: rename did not commit"
 exit 0
