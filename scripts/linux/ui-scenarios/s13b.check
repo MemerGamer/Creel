@@ -1,7 +1,0 @@
-# An empty folder's column must be scrolled into view in Columns layout: adding marker.txt must change the visible window. $1 is the sandbox home.
-home="$1"; out="$(dirname "$home")"; dir="$(dirname "$0")"
-[[ -e "$home/Downloads/col1/col2/col3/col4/empty/marker.txt" ]] || echo "FAIL: marker.txt was not created"
-changed="$(python3 -I "$dir/same-picture.py" "$out/01-empty-open.png" "$out/02-with-marker.png" 260 120 1000 580)"
-echo "--- empty column visibility compare: $changed"
-[[ "$changed" == different* ]] || echo "FAIL: adding marker.txt did not change the visible columns area: empty column was not scrolled into view ($changed)"
-exit 0

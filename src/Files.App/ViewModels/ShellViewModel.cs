@@ -1413,19 +1413,12 @@ namespace Files.App.ViewModels
 			FilesAndFolders.GetExtendedGroupHeaderInfo = groupInfoSelector.Item2;
 		}
 
-		/// <summary>
-		/// How far the item load of the current folder or search has gone.
-		/// </summary>
-		public ItemLoadState LoadState { get; private set; }
-
-		// Identifies the latest folder load or search, so one that was replaced doesn't mark the next one as completed
-		private int itemLoadId;
-
-		/// <summary>
-		/// Whether the items are being enumerated.
-		/// </summary>
+		private bool isLoadingItems = false;
 		public bool IsLoadingItems
-			=> LoadState is ItemLoadState.Enumerating;
+		{
+			get => isLoadingItems;
+			set => isLoadingItems = value;
+		}
 
 		private async Task<BitmapImage?> GetShieldIcon()
 		{
@@ -1880,7 +1873,7 @@ namespace Files.App.ViewModels
 										item.ItemNameRaw = displayName;
 									});
 									await fileListCache.AddDisplayName(item.GetRequiredPath(), displayName);
-									if (folderSettings.DirectorySortOption == SortOption.Name && !IsLoadingItems)
+									if (folderSettings.DirectorySortOption == SortOption.Name && !isLoadingItems)
 									{
 										await OrderFilesAndFoldersAsync();
 										await ApplyFilesAndFoldersChangesAsync();
@@ -2236,12 +2229,6 @@ namespace Files.App.ViewModels
 				return;
 
 			ResetListingState();
-			var loadId = ++itemLoadId;
-
-			// A previous load that is still enumerating keeps its state, so that CancelLoadAndClearFiles cancels it
-			if (LoadState is ItemLoadState.Completed)
-				LoadState = ItemLoadState.None;
-
 			ItemLoadStatusChanged?.Invoke(this, new ItemLoadStatusChangedEventArgs() { Status = ItemLoadStatusChangedEventArgs.ItemLoadStatus.Starting });
 
 			CancelLoadAndClearFiles();
@@ -2267,7 +2254,7 @@ namespace Files.App.ViewModels
 				semaphoreCTS.Cancel();
 				semaphoreCTS = new CancellationTokenSource();
 
-				LoadState = ItemLoadState.Enumerating;
+				IsLoadingItems = true;
 
 				filesAndFolders.Clear();
 				desktopIniUpdateTask = null;
@@ -2289,10 +2276,7 @@ namespace Files.App.ViewModels
 				}
 
 				ItemLoadStatusChanged?.Invoke(this, new ItemLoadStatusChangedEventArgs() { Status = ItemLoadStatusChangedEventArgs.ItemLoadStatus.Complete, PreviousDirectory = previousDir, Path = path });
-				if (itemLoadId == loadId)
-					LoadState = ItemLoadState.Completed;
-				else
-					EndEnumeration();
+				IsLoadingItems = false;
 
 				if (Interlocked.Exchange(ref desktopIniUpdateTask, null) is Task task)
 					await task;
@@ -2328,7 +2312,7 @@ namespace Files.App.ViewModels
 				enumerated = -1;
 
 			// Hide progressbar after enumeration
-			EndEnumeration();
+			IsLoadingItems = false;
 
 			switch (enumerated)
 			{
@@ -2363,19 +2347,12 @@ namespace Files.App.ViewModels
 			if (IsLoadingCancelled)
 			{
 				IsLoadingCancelled = false;
-				EndEnumeration();
+				IsLoadingItems = false;
 				return;
 			}
 
 			stopwatch.Stop();
 			Debug.WriteLine($"Loading of items in {path} completed in {stopwatch.ElapsedMilliseconds} milliseconds.\n");
-		}
-
-		// A load that completed meanwhile keeps its state
-		private void EndEnumeration()
-		{
-			if (LoadState is ItemLoadState.Enumerating)
-				LoadState = ItemLoadState.None;
 		}
 
 		public void CloseWatcher()
@@ -2807,17 +2784,13 @@ namespace Files.App.ViewModels
 
 		public async Task SearchAsync(FolderSearch search)
 		{
-			var loadId = ++itemLoadId;
-			if (LoadState is ItemLoadState.Completed)
-				LoadState = ItemLoadState.None;
-
 			ItemLoadStatusChanged?.Invoke(this, new ItemLoadStatusChangedEventArgs() { Status = ItemLoadStatusChangedEventArgs.ItemLoadStatus.Starting });
 
 			CancelSearch();
 			var currentSearchCTS = searchCTS = new CancellationTokenSource();
 			var token = currentSearchCTS.Token;
 			filesAndFolders.Clear();
-			LoadState = ItemLoadState.Enumerating;
+			IsLoadingItems = true;
 			IsListingSkipped = false;
 			IsSearchResults = true;
 			HasNoWatcher = true;
@@ -2858,10 +2831,7 @@ namespace Files.App.ViewModels
 			if (ReferenceEquals(searchCTS, currentSearchCTS))
 			{
 				ItemLoadStatusChanged?.Invoke(this, new ItemLoadStatusChangedEventArgs() { Status = ItemLoadStatusChangedEventArgs.ItemLoadStatus.Complete });
-				if (itemLoadId == loadId)
-					LoadState = ItemLoadState.Completed;
-				else
-					EndEnumeration();
+				IsLoadingItems = false;
 			}
 		}
 
