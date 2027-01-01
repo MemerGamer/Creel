@@ -15,15 +15,22 @@ sleep 0.1
 mousemove 1258 600
 sleep 0.1
 mouseup 1
-mousemove 1258 550
-sleep 0.2
-click --repeat 4 --delay 250 1
 mousemove 1200 10
 sleep 1.5
 shot 02-select-all-bottom
-mousemove 1258 205
+mousemove 1258 300
 sleep 0.3
-click --repeat 12 --delay 200 1
+mousemove 1258 600
+sleep 0.2
+mousedown 1
+sleep 0.1
+mousemove 1258 400
+sleep 0.1
+mousemove 1258 200
+sleep 0.1
+mousemove 1258 180
+sleep 0.1
+mouseup 1
 mousemove 1200 10
 sleep 1.5
 shot 03-select-all-back-top
@@ -44,15 +51,22 @@ sleep 0.1
 mousemove 1258 600
 sleep 0.1
 mouseup 1
-mousemove 1258 550
-sleep 0.2
-click --repeat 4 --delay 250 1
 mousemove 1200 10
 sleep 1.5
 shot 05-after-deselect-bottom
-mousemove 1258 205
+mousemove 1258 300
 sleep 0.3
-click --repeat 12 --delay 200 1
+mousemove 1258 600
+sleep 0.2
+mousedown 1
+sleep 0.1
+mousemove 1258 400
+sleep 0.1
+mousemove 1258 200
+sleep 0.1
+mousemove 1258 180
+sleep 0.1
+mouseup 1
 mousemove 1200 10
 sleep 1.5
 shot 06-after-deselect-back-top
