@@ -1,10 +1,11 @@
-# Opening the address bar must not show the previous suggestions. $1 is the sandbox home.
+# Opening the address bar must not show the previous path history suggestions. $1 is the sandbox home.
 home="$1"; out="$(dirname "$home")"; dir="$(dirname "$0")"
-opened="$(python3 -I "$dir/same-picture.py" "$out/01-alpha-suggestions.png" "$out/02-closed.png" 240 88 780 260)"
-echo "--- popup opened compare: $opened"
-[[ "$opened" == different* ]] || echo "FAIL: AlphaFolder suggestions popup did not appear in 01-alpha-suggestions.png ($opened)"
+# Crop past "No results" on the first suggestion row so only the long history path matches.
+opened="$(python3 -I "$dir/same-picture.py" "$out/01-history-suggestions.png" "$out/02-closed.png" 220 98 280 26)"
+echo "--- history popup opened compare: $opened"
+[[ "$opened" == different* ]] || echo "FAIL: PathHistoryList suggestion did not appear in 01-history-suggestions.png ($opened)"
 
-reopened="$(python3 -I "$dir/same-picture.py" "$out/01-alpha-suggestions.png" "$out/03-reopened-immediate.png" 240 88 780 260)"
+reopened="$(python3 -I "$dir/same-picture.py" "$out/01-history-suggestions.png" "$out/03-reopened-immediate.png" 220 98 280 26)"
 echo "--- reopened immediate compare: $reopened"
-[[ "$reopened" == different* ]] || echo "FAIL: stale AlphaFolder suggestions were still shown immediately after reopening the address bar ($reopened)"
+[[ "$reopened" == different* ]] || echo "FAIL: stale history suggestion was still shown immediately after reopening the address bar ($reopened)"
 exit 0
