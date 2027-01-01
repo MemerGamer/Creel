@@ -767,20 +767,8 @@ namespace Files.App.ViewModels.UserControls
 
 			var childFolders = await GetSubfoldersAsync(path);
 
-			// Fall back to StorageFolder API for non-filesystem paths (e.g. FTP)
-			if (childFolders is null)
-			{
-				var shellPage = ContentPageContext.ShellPage
-					?? throw new InvalidOperationException("The current shell page is not available.");
-				var shellViewModel = shellPage.ShellViewModel
-					?? throw new InvalidOperationException("The current shell page does not have a view model.");
-				var folderResult = await shellViewModel.GetFolderWithPathFromPathAsync(path);
-				if (folderResult.Result is { } folder)
-				{
-					var result = (await FilesystemTasks.Wrap(() => folder.GetFoldersWithPathAsync(string.Empty))).Result;
-					childFolders = result?.Select(f => (f.Item!.Name, f.Path, false)).ToList();
-				}
-			}
+			// FTP / non-filesystem paths are left out here: the legacy GetFoldersWithPathAsync fallback is not
+			// implemented on desktop, and FTP credential lookups can prompt to unlock the system keyring.
 
 			flyout.Items?.Clear();
 
@@ -1103,39 +1091,37 @@ namespace Files.App.ViewModels.UserControls
 				else
 				{
 					pathText = TypedPath.Unquote(pathText);
-					if (Files.App.Storage.FtpUrl.IsFtpScheme(pathText.TrimStart()))
-					{
-						if (Files.App.Storage.FtpManager.ScrubUrlCredential(pathText) is not { } scrubbedPath)
-							return false;
-						pathText = scrubbedPath;
-					}
-
-					var isFtp = FtpHelpers.IsFtpPath(pathText);
-					pathText = NormalizePathInput(pathText, isFtp);
-					var expandedPath = StorageFileExtensions.GetResolvedPath(pathText, isFtp);
-					var folderPath = PathNormalization.GetParentDir(expandedPath) ?? expandedPath;
-					var shellViewModel = ContentPageContext.ShellPage?.ShellViewModel
-						?? throw new InvalidOperationException("The current shell page does not have a view model.");
-
-					var folderResult = await shellViewModel.GetFolderWithPathFromPathAsync(folderPath);
-					if (folderResult.Result is not { } folder)
+					// Leave FTP out of keystroke suggestions: FTP lookups connect twice and can prompt to unlock the keyring.
+					if (Files.App.Storage.FtpUrl.IsFtpScheme(pathText.TrimStart()) || FtpHelpers.IsFtpPath(pathText))
 						return false;
 
-					var currPath = (await folder.GetFoldersWithPathAsync(Path.GetFileName(expandedPath), MaxSuggestionsCount))!;
-					if (currPath.Count >= MaxSuggestionsCount)
-					{
-						newSuggestions.AddRange(currPath.Select(CreateSuggestion));
-					}
-					else if (currPath.Any())
-					{
-						var firstPath = currPath.First();
-						var subPath = await firstPath.GetFoldersWithPathAsync((uint)(MaxSuggestionsCount - currPath.Count));
-						var firstDisplayName = firstPath.Item!.DisplayName;
-						newSuggestions.AddRange(currPath.Select(CreateSuggestion));
-						newSuggestions.AddRange(subPath.Select(x => new OmnibarPathModeSuggestionModel(
-							x.Path,
-							PathNormalization.Combine(firstDisplayName, x.Item!.DisplayName))));
-					}
+					var homePath = Constants.UserEnvironmentPaths.HomePath;
+					var workingDir = ContentPageContext.ShellPage is { } shellPage
+						? GetTypedPathFolder(shellPage)
+						: homePath;
+
+					if (!PathSuggestions.Split(pathText, homePath, workingDir, out var folderPath, out var nameFilter))
+						return false;
+
+					var folderSettings = UserSettingsService.FoldersSettingsService;
+					var showHidden = folderSettings.ShowHiddenItems;
+					var showDot = folderSettings.ShowDotFiles;
+					var enumerator = Ioc.Default.GetRequiredService<Files.Platform.Abstractions.Enumeration.IFileSystemEnumerator>();
+					var naturalComparer = NaturalStringComparer.GetForProcessor();
+
+					var suggestions = await Task.Run(
+						() => PathSuggestions.GetSuggestionsAsync(
+							enumerator,
+							folderPath,
+							nameFilter,
+							MaxSuggestionsCount,
+							showHidden,
+							showDot,
+							(a, b) => naturalComparer.Compare(a, b),
+							token),
+						token);
+
+					newSuggestions.AddRange(suggestions.Select(x => new OmnibarPathModeSuggestionModel(x.FullPath, x.DisplayName)));
 				}
 
 				// If there are no suggestions, show "No suggestions"
@@ -1177,15 +1163,15 @@ namespace Files.App.ViewModels.UserControls
 						else
 							PathModeSuggestionItems.Insert(index, newSuggestions[index]);
 					}
+
+					while (PathModeSuggestionItems.Count > newSuggestions.Count)
+						PathModeSuggestionItems.RemoveAt(PathModeSuggestionItems.Count - 1);
 				}
 
 				return true;
-
-				static OmnibarPathModeSuggestionModel CreateSuggestion(StorageFolderWithPath folder)
-					=> new(folder.Path, folder.Item!.DisplayName);
 			}));
 
-			if (token.IsCancellationRequested)
+			if (_isDisposed || token.IsCancellationRequested)
 				return;
 
 			if (!result)
