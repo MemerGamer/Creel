@@ -579,6 +579,7 @@
 								VerticalAlignment="Top"
 								AutomationProperties.Name="{helpers:ResourceString Key=SelectAll}"
 								Checked="SelectAllCheckbox_Checked"
+								RenderTransformOrigin="0.5,0.5"
 								ToolTipService.ToolTip="{helpers:ResourceString Key=SelectAll}"
 								Unchecked="SelectAllCheckbox_Unchecked" />
 
@@ -993,11 +994,13 @@
 											Style="{x:Bind local:BaseLayoutPage.SelectionCheckBoxStyle}"
 											Width="20"
 											MinWidth="0"
+											MinHeight="0"
 											HorizontalAlignment="Center"
 											AutomationProperties.AccessibilityView="Raw"
 											Checked="ItemSelected_Checked"
 											DoubleTapped="SelectionCheckbox_DoubleTapped"
 											Opacity="0"
+											RenderTransformOrigin="0.5,0.5"
 											Unchecked="ItemSelected_Unchecked" />
 
 									</Grid>
@@ -1130,9 +1133,9 @@
 									<Grid
 										x:Name="ItemTagGrid"
 										Width="{Binding Path=ColumnsViewModel.TagColumn.LengthIncludingGridSplitterPixels, ElementName=PageRoot, Mode=OneWay}"
-										Padding="12,0,12,0"
+										Padding="12,2,12,2"
 										HorizontalAlignment="Stretch"
-										VerticalAlignment="Center"
+										VerticalAlignment="Stretch"
 										Visibility="{Binding Path=ColumnsViewModel.TagColumn.Visibility, ElementName=PageRoot, Mode=OneWay}">
 										<ItemsRepeater
 											x:Name="TagsRepeater"
@@ -1147,7 +1150,7 @@
 													<UserControl PointerEntered="FileTag_PointerEntered" PointerExited="FileTag_PointerExited">
 														<StackPanel
 															x:Name="TagPill"
-															Height="24"
+															MaxHeight="24"
 															Padding="8,0"
 															HorizontalAlignment="Left"
 															x:Phase="2"

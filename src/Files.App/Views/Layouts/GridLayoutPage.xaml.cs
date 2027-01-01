@@ -331,6 +331,16 @@ namespace Files.App.Views.Layouts
 				// Update the container style to match the item size
 				SetItemContainerStyle();
 				FolderSettings_IconSizeChanged();
+
+				if (FolderSettings?.LayoutMode is FolderLayoutModes.ListView && FileList.ItemsPanelRoot is { } panel)
+				{
+					var isCompact = LayoutSettingsService.ListViewSize == ListViewSizeKind.Compact;
+					foreach (var child in panel.Children)
+					{
+						if (child is SelectorItem { ContentTemplateRoot: not null } container)
+							SetSelectionCheckboxSize(GetSelectionCheckbox(container), isCompact);
+					}
+				}
 			}
 			if (e.PropertyName == nameof(ILayoutSettingsService.CardsViewSize))
 			{
@@ -602,6 +612,9 @@ namespace Files.App.Views.Layouts
 			}
 		}
 
+		protected override bool IsRenameTextBoxCompact
+			=> LayoutSettingsService.ListViewSize == ListViewSizeKind.Compact;
+
 		[DynamicWindowsRuntimeCast(typeof(GridViewItem))]
 		[DynamicWindowsRuntimeCast(typeof(TextBlock))]
 		[DynamicWindowsRuntimeCast(typeof(Popup))]
@@ -672,6 +685,7 @@ namespace Files.App.Views.Layouts
 
 				textBox.Text = editText;
 				OldItemName = editText;
+				SetRenameTextBoxSize(textBox);
 				textBlock.Visibility = Visibility.Collapsed;
 
 				if (textBox.FindParent<Grid>() is null)
@@ -1100,6 +1114,8 @@ namespace Files.App.Views.Layouts
 					selectionCheckbox.PointerEntered += SelectionCheckbox_PointerEntered;
 					selectionCheckbox.PointerExited += SelectionCheckbox_PointerExited;
 					selectionCheckbox.PointerCanceled += SelectionCheckbox_PointerCanceled;
+
+					SetSelectionCheckboxSize(selectionCheckbox, FolderSettings?.LayoutMode is FolderLayoutModes.ListView && LayoutSettingsService.ListViewSize == ListViewSizeKind.Compact);
 				}
 			}
 			catch (Exception ex)

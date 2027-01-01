@@ -318,6 +318,7 @@ namespace Files.App.Views.Layouts
 		/// <summary>
 		/// Sets the item size and spacing
 		/// </summary>
+		[DynamicWindowsRuntimeCast(typeof(SelectorItem))]
 		private void SetItemContainerStyle()
 		{
 			var size = UserSettingsService.LayoutSettingsService.DetailsViewSize;
@@ -327,6 +328,15 @@ namespace Files.App.Views.Layouts
 				FileList.ItemContainerStyle = size == DetailsViewSizeKind.Compact ? (Style)Resources["RegularItemContainerStyle"] : (Style)Resources["CompactItemContainerStyle"];
 				FileList.ItemContainerStyle = size == DetailsViewSizeKind.Compact ? (Style)Resources["CompactItemContainerStyle"] : (Style)Resources["RegularItemContainerStyle"];
 				itemContainerSize = size;
+
+				if (FileList.ItemsPanelRoot is { } panel)
+				{
+					foreach (var child in panel.Children)
+					{
+						if (child is SelectorItem { ContentTemplateRoot: not null } container)
+							SetSelectionCheckboxSize(GetSelectionCheckbox(container), size == DetailsViewSizeKind.Compact);
+					}
+				}
 			}
 
 			// Set the width of the icon column. The value is increased by 4px to account for icon overlays.
@@ -336,6 +346,7 @@ namespace Files.App.Views.Layouts
 			// left offset to stay aligned with row checkboxes.
 			var leftOffset = UserSettingsService.LayoutSettingsService.DetailsViewSize == DetailsViewSizeKind.Compact ? -4 : 0;
 			SelectAllCheckbox.Margin = new Thickness(leftOffset, 14, 0, 0);
+			SetSelectionCheckboxSize(SelectAllCheckbox, UserSettingsService.LayoutSettingsService.DetailsViewSize == DetailsViewSizeKind.Compact);
 		}
 
 		private void FileList_LayoutUpdated(object? sender, object e)
@@ -486,6 +497,9 @@ namespace Files.App.Views.Layouts
 				_suppressSelectAllCheckboxEvents = false;
 			}
 		}
+
+		protected override bool IsRenameTextBoxCompact
+			=> UserSettingsService.LayoutSettingsService.DetailsViewSize == DetailsViewSizeKind.Compact;
 
 		[DynamicWindowsRuntimeCast(typeof(ListViewItem))]
 		[DynamicWindowsRuntimeCast(typeof(TextBox))]
@@ -1264,6 +1278,7 @@ namespace Files.App.Views.Layouts
 					selectionCheckbox.PointerEntered += SelectionCheckbox_PointerEntered;
 					selectionCheckbox.PointerExited += SelectionCheckbox_PointerExited;
 					selectionCheckbox.PointerCanceled += SelectionCheckbox_PointerCanceled;
+					SetSelectionCheckboxSize(selectionCheckbox, UserSettingsService.LayoutSettingsService.DetailsViewSize == DetailsViewSizeKind.Compact);
 				}
 			}
 			catch (Exception ex)
