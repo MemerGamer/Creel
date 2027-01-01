@@ -1336,7 +1336,7 @@ namespace Files.App.Views.Layouts
 
 					// The handlers set in XAML stay attached
 					isSettingSelectionCheckbox = true;
-					checkbox.IsChecked = isSelected ?? FileList.SelectedItems.Contains(item);
+					checkbox.IsChecked = isSelected ?? container.IsSelected;
 					isSettingSelectionCheckbox = false;
 
 					checkbox.Checked += ItemSelected_Checked;
