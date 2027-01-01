@@ -179,7 +179,7 @@ namespace Files.App.Views
 		}
 
 
-		public async void TabItemContent_ContentChanged(object? sender, TabBarItemParameter e)
+		public void TabItemContent_ContentChanged(object? sender, TabBarItemParameter e)
 		{
 			if (SidebarAdaptiveViewModel.PaneHolder is null)
 				return;
@@ -190,7 +190,6 @@ namespace Files.App.Views
 
 			LoadPaneChanged();
 			UpdateNavToolbarProperties();
-			await NavigationHelpers.UpdateInstancePropertiesAsync(paneArgs);
 
 			// Save the updated tab list
 			AppLifecycleHelper.SaveSessionTabs();
