@@ -27,14 +27,20 @@ namespace Files.App.Utils.Storage
 
 #if DESKTOP_MACOS
 			// macOS thumbnails (Skia/Quick Look) and NSWorkspace icons accept the actual pixel size.
-			size = Math.Clamp((uint)Math.Ceiling(scaledSize), 1u, 1024u);
+			size = ThumbnailPngSize.GetTargetSize(requestedSize, App.AppModel.AppWindowDPI);
 			return await MacOSIconHelper.GetIconAsync(path, size, isFolder, iconOptions, cancellationToken);
 #else
 			// Linux theme SVGs and thumbnailers accept the actual pixel size, including HiDPI cells above 256px.
-			size = Math.Clamp((uint)Math.Ceiling(scaledSize), 1u, 1024u);
+			size = ThumbnailPngSize.GetTargetSize(requestedSize, App.AppModel.AppWindowDPI);
 			return await LinuxIconHelper.GetIconAsync(path, size, isFolder, iconOptions, cancellationToken);
 #endif
 		}
+
+		/// <summary>
+		/// Gets whether a thumbnail returned by <see cref="GetIconAsync"/> is already as large as a request of this size returns.
+		/// </summary>
+		public static bool IsFullSize(byte[] thumbnail, uint requestedSize)
+			=> ThumbnailPngSize.IsFullSize(thumbnail, requestedSize, App.AppModel.AppWindowDPI);
 
 		/// <summary>
 		/// Returns overlay for given file or folder
