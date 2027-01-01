@@ -48,6 +48,7 @@ namespace Files.App.ViewModels.UserControls
 		private bool _lockFlag;
 		private PointerRoutedEventArgs? _pointerRoutedEventArgs;
 		private CancellationTokenSource _suggestSearchCTS = new();
+		private CancellationTokenSource _pathModeSuggestionsCTS = new();
 
 		// Events
 
@@ -1077,6 +1078,13 @@ namespace Files.App.ViewModels.UserControls
 
 		public async Task PopulateOmnibarSuggestionsForPathMode()
 		{
+			if (_isDisposed)
+				return;
+
+			_pathModeSuggestionsCTS.Cancel();
+			_pathModeSuggestionsCTS = new CancellationTokenSource();
+			var token = _pathModeSuggestionsCTS.Token;
+
 			var result = await SafetyExtensions.IgnoreExceptions((Func<Task<bool>>)(async () =>
 			{
 				List<OmnibarPathModeSuggestionModel> newSuggestions = [];
@@ -1131,7 +1139,7 @@ namespace Files.App.ViewModels.UserControls
 				}
 
 				// If there are no suggestions, show "No suggestions"
-				if (newSuggestions.Count is 0)
+				if (newSuggestions.Count is 0 || token.IsCancellationRequested)
 					return false;
 
 				// Check whether at least one item is in common between the old and the new suggestions
@@ -1176,6 +1184,9 @@ namespace Files.App.ViewModels.UserControls
 				static OmnibarPathModeSuggestionModel CreateSuggestion(StorageFolderWithPath folder)
 					=> new(folder.Path, folder.Item!.DisplayName);
 			}));
+
+			if (token.IsCancellationRequested)
+				return;
 
 			if (!result)
 			{
@@ -1394,6 +1405,17 @@ namespace Files.App.ViewModels.UserControls
 				_suggestSearchCTS.Cancel();
 		}
 
+		/// <summary>
+		/// Clears the path suggestions and drops any that are still loading, so they can't show before the next populate.
+		/// </summary>
+		public void ClearPathModeSuggestions()
+		{
+			if (!_isDisposed)
+				_pathModeSuggestionsCTS.Cancel();
+
+			PathModeSuggestionItems.Clear();
+		}
+
 		// Disposer
 
 		public void Dispose()
@@ -1404,6 +1426,7 @@ namespace Files.App.ViewModels.UserControls
 			_isDisposed = true;
 			_suggestSearchCTS.Cancel();
 			_suggestSearchCTS.Dispose();
+			_pathModeSuggestionsCTS.Cancel();
 			_dragOverTimer?.Stop();
 			_dragOverTimer = null;
 			InstanceViewModel = null!;
