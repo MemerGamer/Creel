@@ -41,6 +41,7 @@ namespace Files.App.Views.Layouts
 		private int listJumpPageSize = 1;
 		protected TextBox? renameTextBox;
 		private bool isListResetBeforeRenameRestart;
+		private int listResetFlagGeneration;
 		private BulkConcurrentObservableCollection<ListedItem>? renameWatchedFiles;
 
 		// Properties
@@ -119,6 +120,7 @@ namespace Files.App.Views.Layouts
 		protected override void UnhookEvents()
 		{
 			CancelListJump();
+			UnwatchRenameListChanges();
 			if (ItemManipulationModel is null)
 				return;
 
@@ -845,9 +847,16 @@ namespace Files.App.Views.Layouts
 			return element as SelectorItem;
 		}
 
+		protected override void OnIsRenamingItemChanged(bool isRenaming)
+		{
+			if (!isRenaming && !IsRenameRestartPending)
+				UnwatchRenameListChanges();
+		}
+
 		protected void WatchRenameContainer()
 		{
 			isListResetBeforeRenameRestart = false;
+			listResetFlagGeneration++;
 			ListViewBase.ContainerContentChanging -= ListViewBase_RenameContainerContentChanging;
 			ListViewBase.ContainerContentChanging += ListViewBase_RenameContainerContentChanging;
 			ListViewBase.Items.VectorChanged -= Items_VectorChangedBeforeRenameRestart;
@@ -866,7 +875,8 @@ namespace Files.App.Views.Layouts
 
 		private void UnwatchRenameListChanges()
 		{
-			ListViewBase.Items.VectorChanged -= Items_VectorChangedBeforeRenameRestart;
+			if (ListViewBase is not null)
+				ListViewBase.Items.VectorChanged -= Items_VectorChangedBeforeRenameRestart;
 			if (renameWatchedFiles is not null)
 			{
 				renameWatchedFiles.CollectionChanged -= FilesAndFolders_CollectionChangedBeforeRenameRestart;
@@ -926,6 +936,7 @@ namespace Files.App.Views.Layouts
 			if (args.Action == NotifyCollectionChangedAction.Reset)
 			{
 				isListResetBeforeRenameRestart = true;
+				listResetFlagGeneration++;
 				var keepRename = ListViewBase.IsLoaded &&
 					(ParentShellPageInstance?.ShellViewModel?.FilesAndFolders.Contains(renamingItem) ?? false);
 				BeginRenameRestart(renamingItem, keepRename);
@@ -934,6 +945,12 @@ namespace Files.App.Views.Layouts
 				(args.NewStartingIndex < 0 || (renameWatchedFiles is not null && args.NewStartingIndex <= renameWatchedFiles.IndexOf(renamingItem))))
 			{
 				isListResetBeforeRenameRestart = true;
+				var generation = ++listResetFlagGeneration;
+				DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+				{
+					if (generation == listResetFlagGeneration && !IsRenameRestartPending)
+						isListResetBeforeRenameRestart = false;
+				});
 			}
 		}
 
@@ -943,6 +960,7 @@ namespace Files.App.Views.Layouts
 				return;
 
 			isListResetBeforeRenameRestart = true;
+			listResetFlagGeneration++;
 			if (!IsRenamingItem || IsRenameRestartPending || renameTextBox is null || RenamingItem is not { } renamingItem)
 				return;
 

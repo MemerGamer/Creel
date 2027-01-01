@@ -148,7 +148,12 @@ namespace Files.App.Views.Layouts
 
 				isRenamingItem = value;
 				UpdateRenamingItemToolTip();
+				OnIsRenamingItemChanged(value);
 			}
+		}
+
+		protected virtual void OnIsRenamingItemChanged(bool isRenaming)
+		{
 		}
 		public bool IsRenameRestartPending { get; protected set; }
 		public bool LockPreviewPaneContent { get; set; }
