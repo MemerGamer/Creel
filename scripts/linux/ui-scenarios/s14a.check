@@ -1,0 +1,8 @@
+# Typing a partial path must suggest the matching folder; choosing it with Down + Return must land in that folder. $1 is the sandbox home.
+home="$1"; cd "$home/Downloads" || exit 0
+echo "--- listing"; find . | sort
+[[ -d ZebraLongFolderName ]] || echo "FAIL: ZebraLongFolderName itself was deleted: it was not opened"
+[[ ! -e ZebraLongFolderName/target.txt ]] || echo "FAIL: ZebraLongFolderName/target.txt was not deleted: ZebraLongFolderName was not opened"
+[[ -e outside.txt ]] || echo "FAIL: outside.txt was deleted: another folder was open"
+[[ -d OtherFolder ]] || echo "FAIL: OtherFolder was deleted: another folder was open"
+exit 0

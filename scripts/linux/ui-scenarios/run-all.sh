@@ -165,6 +165,13 @@ for c in a c d; do
 	drives[s13$c]=""
 	if [[ $# -eq 0 || " $* " == *" s13$c "* ]]; then scenario "s13$c"; fi
 done
+# Address bar path suggestions (s14a)
+about+=(
+	[s14a]="typing a partial path suggests the matching folder, and choosing it with Down and Return opens it"
+)
+seed+=([s14a]="$dir/seed-path-suggestions.sh")
+drives+=([s14a]="")
+if [[ $# -eq 0 || " $* " == *" s14a "* ]]; then scenario s14a; fi
 if [[ $# -eq 0 || " $* " == *" s3a "* ]]; then scenario s3a; fi
 if [[ $# -eq 0 || " $* " == *" s4a "* ]]; then scenario s4a; fi
 # The update path with the real alpha17 release; it starts the apps itself, one after the other on the same home.
