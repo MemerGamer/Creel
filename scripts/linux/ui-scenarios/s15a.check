@@ -19,6 +19,10 @@ check_all 02-select-all-bottom
 check_all 03-select-all-back-top
 check_all 05-after-deselect-bottom
 
+moved="$(python3 -I "$dir/same-picture.py" "$out/01-select-all-top.png" "$out/02-select-all-bottom.png")"
+echo "--- scrolled 01 vs 02: $moved"
+[[ "$moved" != "same" ]] || echo "FAIL: mouse wheel did not scroll the Details list"
+
 # Verify deselected row in 04 and after scrolling away and back in 06
 for name in 04-deselected-one 06-after-deselect-back-top; do
 	line="$(python3 -I "$dir/check-rows-selected.py" "$out/$name.png")"

@@ -2,6 +2,7 @@ mousemove 110 222 click 1
 sleep 3
 shot 01-columns-root
 mousemove 340 160 click 1
+mousemove 1200 10
 sleep 1.5
 shot 02-f1-open
 key --repeat 5 --delay 50 Down
@@ -17,8 +18,9 @@ key Return
 sleep 1.5
 key Return
 sleep 1
-key Left
-sleep 1
+mousemove 340 343 click 1
+mousemove 1200 10
+sleep 0.5
 key --repeat 2 --delay 40 Down
 key Right
 sleep 2

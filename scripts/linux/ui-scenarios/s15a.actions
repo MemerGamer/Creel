@@ -2,23 +2,34 @@ mousemove 110 222 click 1
 sleep 3
 mousemove 700 300 click 1
 sleep 0.5
+mousemove 1200 10
+sleep 0.3
 key ctrl+a
 sleep 1.5
 shot 01-select-all-top
-key --repeat 6 --delay 250 Page_Down
+mousemove 700 500
+click --repeat 25 --delay 40 5
+mousemove 1200 10
 sleep 1.5
 shot 02-select-all-bottom
-key --repeat 8 --delay 250 Page_Up
+mousemove 700 500
+click --repeat 35 --delay 40 4
+mousemove 1200 10
 sleep 1.5
 shot 03-select-all-back-top
 keydown ctrl
-mousemove 450 265 click 1
+mousemove 450 278 click 1
 keyup ctrl
+mousemove 1200 10
 sleep 1
 shot 04-deselected-one
-key --repeat 6 --delay 250 Page_Down
+mousemove 700 500
+click --repeat 25 --delay 40 5
+mousemove 1200 10
 sleep 1.5
 shot 05-after-deselect-bottom
-key --repeat 8 --delay 250 Page_Up
+mousemove 700 500
+click --repeat 35 --delay 40 4
+mousemove 1200 10
 sleep 1.5
 shot 06-after-deselect-back-top

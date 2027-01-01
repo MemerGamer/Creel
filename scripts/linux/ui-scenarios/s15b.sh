@@ -104,54 +104,11 @@ c_after_beta="$(enum_count "$work/run1.log")"
 echo "--- run1 folder reads after switching to TabBeta: $c_after_beta (expect 2 on PR)"
 [[ "${c_after_beta:-0}" -ge 2 ]] || echo "FAIL: switching to TabBeta did not list it (reads: $c_after_beta)"
 
-# Detect close button of TabGamma (index 2, never opened) from 01-start-four-tabs.png
-close_xy="$(python3 - "$work/01-start-four-tabs.png" <<'PY'
-import struct, sys, zlib
-data = open(sys.argv[1], "rb").read()
-pos, chunks = 8, []
-while pos < len(data):
-    length, kind = struct.unpack(">I4s", data[pos:pos + 8])
-    chunks.append((kind, data[pos + 8:pos + 8 + length]))
-    pos += 12 + length
-w, h, depth, color, _, _, _ = struct.unpack(">IIBBBBB", chunks[0][1])
-ch = 3 if color == 2 else 4
-raw = zlib.decompress(b"".join(c for k, c in chunks if k == b"IDAT"))
-stride = w * ch
-prev = bytearray(stride)
-def get_row(target_y):
-    p = bytearray(stride)
-    for y in range(target_y + 1):
-        base = y * (stride + 1)
-        kind, line = raw[base], bytearray(raw[base + 1:base + 1 + stride])
-        for i in range(stride):
-            l = line[i - ch] if i >= ch else 0
-            u = p[i]
-            ul = p[i - ch] if i >= ch else 0
-            if kind == 1: line[i] = (line[i] + l) & 255
-            elif kind == 2: line[i] = (line[i] + u) & 255
-            elif kind == 3: line[i] = (line[i] + (l + u) // 2) & 255
-            elif kind == 4:
-                pr = l + u - ul
-                pa, pb, pc = abs(pr - l), abs(pr - u), abs(pr - ul)
-                line[i] = (line[i] + (l if pa <= pb and pa <= pc else u if pb <= pc else ul)) & 255
-        p = line
-    return p
-row = get_row(26)
-lum = [(row[x*ch] + row[x*ch+1] + row[x*ch+2]) / 3 for x in range(w)]
-# Detect bright selected tab 0 pill on dark/light titlebar by difference from background at x=1200
-bg = lum[1200]
-active = [x for x in range(0, 500) if abs(lum[x] - bg) > 12]
-if active:
-    x0, x1 = active[0], active[-1]
-    tw = x1 - x0 + 1
-    # Tab 2 right edge ~ x0 + 3*tw, close button ~ 20px inside right edge
-    print(f"{int(x0 + 3 * tw - 20)} 26 {x0} {x1} {tw}")
-else:
-    print("580 26 -1 -1 -1")
-PY
-)"
-read -r cx cy dx0 dx1 dtw <<<"$close_xy"
-echo "--- tab 2 close button target: ($cx, $cy) [detected tab0 x=$dx0..$dx1 width=$dtw]"
+# Close TabGamma (index 2, never opened). On 1600x1000 (window width 1280), the 4 equal tabs are 240px wide
+# with close 'x' glyphs measured at (256, 25), (496, 26), (736, 26), (976, 26).
+cx=736
+cy=26
+echo "--- tab 2 (TabGamma) close button target: ($cx, $cy)"
 DISPLAY=":$display" xdotool mousemove "$cx" "$cy"
 sleep 0.4
 DISPLAY=":$display" xdotool click 1
