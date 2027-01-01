@@ -41,6 +41,9 @@ namespace Files.App.Views.Layouts
 		// (which has no pointer info) can skip auto-opening folders on right-click.
 		private bool isRightButtonPressed;
 
+		// The names the column was last sized for while shown, so a tab switch only sizes it again when they change
+		private string[]? fittedNames;
+
 		public event EventHandler? ItemInvoked;
 		public event EventHandler? ItemTapped;
 
@@ -133,7 +136,9 @@ namespace Files.App.Views.Layouts
 
 		private void OnItemLoadStatusChanged(object? sender, ItemLoadStatusChangedEventArgs args)
 		{
-			if (args.Status is ItemLoadStatusChangedEventArgs.ItemLoadStatus.Complete)
+			if (args.Status is ItemLoadStatusChangedEventArgs.ItemLoadStatus.Starting)
+				fittedNames = null;
+			else if (args.Status is ItemLoadStatusChangedEventArgs.ItemLoadStatus.Complete)
 				FitColumnWidth();
 		}
 
@@ -144,23 +149,28 @@ namespace Files.App.Views.Layouts
 			// The width is measured from the rows, which exist once the list is laid out
 			FileList.UpdateLayout();
 
+			var names = GetLongestNames();
 			var currentBladeIndex = (ParentShellPageInstance is ColumnShellPage associatedColumnShellPage) ? associatedColumnShellPage.ColumnParams?.Column ?? 0 : 0;
-			this.FindAscendant<ColumnsLayoutPage>()?.SetWidth(currentBladeIndex, MeasureLongestNameWidth());
+			this.FindAscendant<ColumnsLayoutPage>()?.SetWidth(currentBladeIndex, MeasureNameWidth(names));
+			fittedNames = FileList.IsLoaded ? names : null;
+		}
+
+		private string[] GetLongestNames()
+		{
+			return ParentShellPageInstance?.ShellViewModel?.FilesAndFolders
+				.Select(item => item.Name ?? string.Empty)
+				.OrderByDescending(name => name.Length)
+				.Take(LongestNamesToMeasure)
+				.Where(name => name.Length > 0)
+				.ToArray() ?? [];
 		}
 
 		/// <summary>
 		/// Measures the longest item names, since rows only exist for the items on screen.
 		/// </summary>
-		private double MeasureLongestNameWidth()
+		private double MeasureNameWidth(string[] names)
 		{
-			var names = ParentShellPageInstance?.ShellViewModel?.FilesAndFolders
-				.Select(item => item.Name ?? string.Empty)
-				.OrderByDescending(name => name.Length)
-				.Take(LongestNamesToMeasure)
-				.Where(name => name.Length > 0)
-				.ToArray();
-
-			if (names is null || names.Length == 0)
+			if (names.Length == 0)
 				return 0;
 
 			var measuringBlock = new TextBlock();
@@ -194,10 +204,12 @@ namespace Files.App.Views.Layouts
 			}
 
 			var shellViewModel = ParentShellPageInstance.GetRequiredShellViewModel();
+			shellViewModel.ItemLoadStatusChanged -= OnItemLoadStatusChanged;
 			shellViewModel.ItemLoadStatusChanged += OnItemLoadStatusChanged;
 
 			// The items can finish loading before the list does
-			if (!shellViewModel.IsLoadingItems && shellViewModel.FilesAndFolders.Count > 0)
+			if (!shellViewModel.IsLoadingItems && shellViewModel.FilesAndFolders.Count > 0 &&
+				(fittedNames is null || !fittedNames.SequenceEqual(GetLongestNames())))
 				FitColumnWidth();
 		}
 
@@ -340,6 +352,7 @@ namespace Files.App.Views.Layouts
 				NotifyPropertyChanged(nameof(IconBoxSize));
 
 				// Update the container style to match the item size
+				fittedNames = null;
 				SetItemContainerStyle();
 
 				// Restore correct scroll position
