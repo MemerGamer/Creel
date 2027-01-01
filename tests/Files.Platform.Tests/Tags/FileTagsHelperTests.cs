@@ -20,6 +20,7 @@ namespace Files.Platform.Tests.Tags
 		[TestMethod]
 		public void SelectItemsForTagRemoval_IncludesUnloadedItemsWhenAnyItemHasLoadedTags()
 		{
+			using var fixture = new TagFixture();
 			var tagged = new ListedItem { ItemPath = "/tagged" };
 			tagged.SetLoadedFileTags(["a"]);
 			var unloaded = new ListedItem { ItemPath = "/unloaded" };
