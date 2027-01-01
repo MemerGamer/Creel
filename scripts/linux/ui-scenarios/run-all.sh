@@ -165,6 +165,13 @@ for c in a c d; do
 	drives[s13$c]=""
 	if [[ $# -eq 0 || " $* " == *" s13$c "* ]]; then scenario "s13$c"; fi
 done
+# Address bar path suggestions (s14a)
+about+=(
+	[s14a]="typing a partial path suggests the matching folder, and choosing it with Down and Return opens it"
+)
+seed+=([s14a]="$dir/seed-path-suggestions.sh")
+drives+=([s14a]="")
+if [[ $# -eq 0 || " $* " == *" s14a "* ]]; then scenario s14a; fi
 # Upstream pass 13, part 3: container.IsSelected while scrolling (s15a), held arrow keys in Columns (s15c), and lazy restored tabs (s15b).
 about+=(
 	[s15a]="Details with 300 files: select all, scroll down and back, Ctrl+click one row off, scroll away and back"
