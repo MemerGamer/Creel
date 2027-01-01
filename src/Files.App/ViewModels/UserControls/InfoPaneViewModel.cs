@@ -171,6 +171,8 @@ namespace Files.App.ViewModels.UserControls
 			});
 		}
 
+		private readonly PreviewSelectionGate previewSelectionGate = new();
+
 		[DynamicWindowsRuntimeCast(typeof(Frame))]
 		private async void ContentPageContext_PropertyChanged(object? sender, PropertyChangedEventArgs e)
 		{
@@ -185,9 +187,17 @@ namespace Files.App.ViewModels.UserControls
 					if (!Equals(tempSelectedItem, SelectedItem))
 						CancelPreviewLoad();
 
-					// Don't update preview pane when the selected item changes too frequently
-					const int delayBeforeUpdatingPreviewPane = 100;
-					await Task.Delay(delayBeforeUpdatingPreviewPane);
+					// A selection made after a pause is shown right away; only rapid changes, e.g. holding an arrow key, wait to settle
+					var decision = previewSelectionGate.Evaluate(
+						Environment.TickCount64,
+						tempSelectedItem,
+						e.PropertyName is nameof(IContentPageContext.SelectedItem));
+
+					if (decision is PreviewSelectionDecision.SuppressDuplicate)
+						return;
+
+					if (decision is PreviewSelectionDecision.Delay)
+						await Task.Delay(PreviewSelectionGate.DelayMs);
 
 					// Skip if the selection changed while waiting (e.g. right-click clears then adds the item)
 					if (tempSelectedItem != contentPageContext.SelectedItem)
