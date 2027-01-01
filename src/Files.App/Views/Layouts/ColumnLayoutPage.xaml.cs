@@ -376,6 +376,9 @@ namespace Files.App.Views.Layouts
 			await Task.WhenAll(realizedItems.Select(shellViewModel.LoadExtendedItemPropertiesAsync));
 		}
 
+		protected override bool IsRenameTextBoxCompact
+			=> UserSettingsService.LayoutSettingsService.ColumnsViewSize == ColumnsViewSizeKind.Compact;
+
 		override public void StartRenameItem()
 		{
 			StartRenameItem("ListViewTextBoxItemName");

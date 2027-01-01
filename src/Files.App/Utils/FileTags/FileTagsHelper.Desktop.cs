@@ -80,13 +80,22 @@ namespace Files.App.Utils.FileTags
 			return EnqueueWrite(() => !cancellationToken.IsCancellationRequested && WriteTags(filePath, tags, names, store), false);
 		}
 
+		internal static IReadOnlyList<ListedItem>? SelectItemsForTagRemoval(IEnumerable<ListedItem> items)
+		{
+			var itemList = items.Where(item => item is not null).ToList();
+			return itemList.Any(item => item.FileTags is { Length: > 0 }) ? itemList : null;
+		}
+
 		public static Task<string[]?> EditFileTagsAsync(string filePath, Func<string[], string[]> edit)
 		{
 			var store = Ioc.Default.GetService<IFileTagsStore>();
 			var settings = Ioc.Default.GetRequiredService<IFileTagsSettingsService>();
 			return EnqueueWrite<string[]?>(() =>
 			{
-				var tags = edit(ReadFileTag(filePath)).Distinct(StringComparer.Ordinal).ToArray();
+				var current = ReadFileTag(filePath);
+				var tags = edit(current).Distinct(StringComparer.Ordinal).ToArray();
+				if (tags.SequenceEqual(current, StringComparer.Ordinal))
+					return tags;
 				var names = settings.GetTagsByIds(tags)?.Select(x => x.Name).ToArray() ?? [];
 				return WriteTags(filePath, tags, names, store) ? tags : null;
 			}, null);

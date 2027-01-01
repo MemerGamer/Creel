@@ -1,0 +1,11 @@
+# Info pane item count line updates when files are added and returns when they are removed. $1 is the sandbox home.
+home="$1"; out="$(dirname "$home")"; dir="$(dirname "$0")"
+# Crop only the Info pane "Item count" value line (measured at 1020,500,80,22: "4 items" <-> "7 items").
+changed="$(python3 -I "$dir/same-picture.py" "$out/01-two-items.png" "$out/02-five-items.png" 1020 500 80 22)"
+echo "--- info pane item count 4 -> 7 compare: $changed"
+[[ "$changed" == different* ]] || echo "FAIL: Info pane item count did not update when files were created in Downloads ($changed)"
+
+restored="$(python3 -I "$dir/same-picture.py" "$out/01-two-items.png" "$out/03-back-to-two.png" 1020 500 80 22)"
+echo "--- info pane item count 4 -> 4 compare: $restored"
+[[ "$restored" == "same" ]] || echo "FAIL: Info pane item count did not return to initial value after removing the files ($restored)"
+exit 0

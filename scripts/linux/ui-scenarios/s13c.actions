@@ -1,0 +1,21 @@
+key ctrl+l
+sleep 0.8
+key ctrl+a
+type --delay 15 /tmp/lf-ui/s13c/home/Downloads/AlphaFolder
+sleep 0.5
+key Return
+sleep 2
+mousemove 110 115 click 1
+sleep 2
+key ctrl+l
+sleep 1.5
+shot 01-history-suggestions
+key Escape
+sleep 1
+shot 02-closed
+mousemove 110 222 click 1
+sleep 2
+key ctrl+l
+shot 03-reopened-immediate
+sleep 1.5
+shot 04-reopened-settled

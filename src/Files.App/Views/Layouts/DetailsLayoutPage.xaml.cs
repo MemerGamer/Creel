@@ -63,6 +63,9 @@ namespace Files.App.Views.Layouts
 
 		public ScrollViewer? ContentScroller { get; private set; }
 
+		// The list scrolls sideways while bringing the zoomed-in item into view, so the offset is restored after
+		private double horizontalOffsetBeforeZoomIn;
+
 		private double maxWidthForRenameTextbox;
 		public double MaxWidthForRenameTextbox
 		{
@@ -318,6 +321,7 @@ namespace Files.App.Views.Layouts
 		/// <summary>
 		/// Sets the item size and spacing
 		/// </summary>
+		[DynamicWindowsRuntimeCast(typeof(SelectorItem))]
 		private void SetItemContainerStyle()
 		{
 			var size = UserSettingsService.LayoutSettingsService.DetailsViewSize;
@@ -327,6 +331,15 @@ namespace Files.App.Views.Layouts
 				FileList.ItemContainerStyle = size == DetailsViewSizeKind.Compact ? (Style)Resources["RegularItemContainerStyle"] : (Style)Resources["CompactItemContainerStyle"];
 				FileList.ItemContainerStyle = size == DetailsViewSizeKind.Compact ? (Style)Resources["CompactItemContainerStyle"] : (Style)Resources["RegularItemContainerStyle"];
 				itemContainerSize = size;
+
+				if (FileList.ItemsPanelRoot is { } panel)
+				{
+					foreach (var child in panel.Children)
+					{
+						if (child is SelectorItem { ContentTemplateRoot: not null } container)
+							SetSelectionCheckboxSize(GetSelectionCheckbox(container), size == DetailsViewSizeKind.Compact);
+					}
+				}
 			}
 
 			// Set the width of the icon column. The value is increased by 4px to account for icon overlays.
@@ -336,6 +349,7 @@ namespace Files.App.Views.Layouts
 			// left offset to stay aligned with row checkboxes.
 			var leftOffset = UserSettingsService.LayoutSettingsService.DetailsViewSize == DetailsViewSizeKind.Compact ? -4 : 0;
 			SelectAllCheckbox.Margin = new Thickness(leftOffset, 14, 0, 0);
+			SetSelectionCheckboxSize(SelectAllCheckbox, UserSettingsService.LayoutSettingsService.DetailsViewSize == DetailsViewSizeKind.Compact);
 		}
 
 		private void FileList_LayoutUpdated(object? sender, object e)
@@ -486,6 +500,9 @@ namespace Files.App.Views.Layouts
 				_suppressSelectAllCheckboxEvents = false;
 			}
 		}
+
+		protected override bool IsRenameTextBoxCompact
+			=> UserSettingsService.LayoutSettingsService.DetailsViewSize == DetailsViewSizeKind.Compact;
 
 		[DynamicWindowsRuntimeCast(typeof(ListViewItem))]
 		[DynamicWindowsRuntimeCast(typeof(TextBox))]
@@ -1189,20 +1206,33 @@ namespace Files.App.Views.Layouts
 				desktopScroller.ViewChanged += DesktopContentScroller_ViewChanged;
 				SynchronizeDesktopHeader();
 			}
+			if (RootGridZoom is not null)
+			{
+				// The list is loaded again every time the tab is shown
+				RootGridZoom.ViewChangeStarted -= RootGridZoom_ViewChangeStarted;
+				RootGridZoom.ViewChangeStarted += RootGridZoom_ViewChangeStarted;
+				RootGridZoom.ViewChangeCompleted -= RootGridZoom_ViewChangeCompleted;
+				RootGridZoom.ViewChangeCompleted += RootGridZoom_ViewChangeCompleted;
+			}
+		}
+
+		private void RootGridZoom_ViewChangeStarted(object sender, SemanticZoomViewChangedEventArgs args)
+		{
+			if (!args.IsSourceZoomedInView && ContentScroller is not null)
+				horizontalOffsetBeforeZoomIn = ContentScroller.HorizontalOffset;
+		}
+
+		private void RootGridZoom_ViewChangeCompleted(object sender, SemanticZoomViewChangedEventArgs args)
+		{
 			const double OffsetCorrection = 88; // HeaderGrid (40) + ListViewHeaderItem (44 + 4 margin)
 
-			if (RootGridZoom is not null)
-			RootGridZoom.ViewChangeStarted += (_, args) =>
-			{
-				if (args.IsSourceZoomedInView || ContentScroller is not { } scroller)
-					return;
-				void OnZoomScrolled(object? s, ScrollViewerViewChangedEventArgs ve)
-				{
-					scroller.ViewChanged -= OnZoomScrolled; 
-					scroller.ChangeView(0, Math.Max(0, scroller.VerticalOffset - OffsetCorrection), null, true);
-				}
-				scroller.ViewChanged += OnZoomScrolled;
-			};
+			// No destination when zooming in because grouping was turned off
+			if (args.IsSourceZoomedInView || args.DestinationItem?.Item is null || ContentScroller is not { } scroller)
+				return;
+
+			// Runs after the list has finished bringing the group's first item to the top, under the headers
+			DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+				scroller.ChangeView(horizontalOffsetBeforeZoomIn, Math.Max(0, scroller.VerticalOffset - OffsetCorrection), null, true));
 		}
 
 		private void SetDetailsColumnsAsDefault_Click(object sender, RoutedEventArgs e)
@@ -1264,6 +1294,7 @@ namespace Files.App.Views.Layouts
 					selectionCheckbox.PointerEntered += SelectionCheckbox_PointerEntered;
 					selectionCheckbox.PointerExited += SelectionCheckbox_PointerExited;
 					selectionCheckbox.PointerCanceled += SelectionCheckbox_PointerCanceled;
+					SetSelectionCheckboxSize(selectionCheckbox, UserSettingsService.LayoutSettingsService.DetailsViewSize == DetailsViewSizeKind.Compact);
 				}
 			}
 			catch (Exception ex)
@@ -1349,6 +1380,9 @@ namespace Files.App.Views.Layouts
 			if (tagName is null || parent?.DataContext is not ListedItem item)
 				return;
 
+			// Before awaiting, so the tap doesn't also reach the row
+			e.Handled = true;
+
 			var tagId = FileTagsSettingsService.GetTagsByName(tagName).FirstOrDefault()?.Uid;
 
 			if (tagId is not null)
@@ -1361,8 +1395,6 @@ namespace Files.App.Views.Layouts
 					await shellViewModel.RefreshTagGroups();
 				}
 			}
-
-			e.Handled = true;
 		}
 
 		[DynamicWindowsRuntimeCast(typeof(FrameworkElement))]

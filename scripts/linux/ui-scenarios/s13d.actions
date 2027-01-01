@@ -1,0 +1,11 @@
+mousemove 110 222 click 1
+sleep 3
+key alt+p
+sleep 3
+shot 01-two-items
+exec touch	Downloads/three.txt	Downloads/four.txt	Downloads/five.txt
+sleep 3
+shot 02-five-items
+exec rm	Downloads/three.txt	Downloads/four.txt	Downloads/five.txt
+sleep 3
+shot 03-back-to-two

@@ -379,11 +379,13 @@
 							Style="{x:Bind local:BaseLayoutPage.SelectionCheckBoxStyle}"
 							Width="20"
 							MinWidth="0"
+							MinHeight="0"
 							HorizontalAlignment="Center"
 							AutomationProperties.AccessibilityView="Raw"
 							Checked="ItemSelected_Checked"
 							DoubleTapped="SelectionCheckbox_DoubleTapped"
 							Opacity="0"
+							RenderTransformOrigin="0.5,0.5"
 							Unchecked="ItemSelected_Unchecked" />
 					</Grid>
 

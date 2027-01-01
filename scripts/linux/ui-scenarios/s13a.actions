@@ -1,0 +1,20 @@
+mousemove 110 222 click 1
+sleep 3
+shot 01-downloads
+mousemove 700 300 click 1
+sleep 0.5
+type --delay 60 zeta
+sleep 0.8
+key F2
+sleep 1
+type --delay 40 renamed
+sleep 0.5
+shot 02-before-burst
+run scripts/linux/ui-scenarios/create-stream.sh /tmp/lf-ui/s13a/home/Downloads 40
+sleep 2
+shot 03-after-burst
+type --delay 40 _ok
+sleep 0.5
+key Return
+sleep 2
+shot 04-committed

@@ -10,7 +10,9 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using System.Collections.Specialized;
 using System.Runtime.InteropServices;
+using Windows.Foundation.Collections;
 using Windows.System;
 using Windows.UI.Core;
 using WinRT;
@@ -38,6 +40,9 @@ namespace Files.App.Views.Layouts
 		private int pendingListJumpIndex;
 		private int listJumpPageSize = 1;
 		protected TextBox? renameTextBox;
+		private bool isListResetBeforeRenameRestart;
+		private int listResetFlagGeneration;
+		private BulkConcurrentObservableCollection<ListedItem>? renameWatchedFiles;
 
 		// Properties
 
@@ -115,6 +120,7 @@ namespace Files.App.Views.Layouts
 		protected override void UnhookEvents()
 		{
 			CancelListJump();
+			UnwatchRenameListChanges();
 			if (ItemManipulationModel is null)
 				return;
 
@@ -678,6 +684,37 @@ namespace Files.App.Views.Layouts
 		protected static bool ShouldShowExtensionInRename(ListedItem item) =>
 			(!item.IsFolder || item.IsArchive) && !item.IsShortcut && item is not AlternateStreamItem;
 
+		/// <summary>
+		/// Gets whether the rows are shorter than the default rename text box
+		/// </summary>
+		protected virtual bool IsRenameTextBoxCompact => false;
+
+		protected void SetRenameTextBoxSize(TextBox textBox)
+		{
+			if (IsRenameTextBoxCompact)
+			{
+				textBox.MinHeight = 20;
+				textBox.Padding = new Thickness(10, 0, 6, 0);
+			}
+			else
+			{
+				textBox.ClearValue(FrameworkElement.MinHeightProperty);
+				textBox.ClearValue(Control.PaddingProperty);
+			}
+		}
+
+		/// <summary>
+		/// Shrinks the selection checkbox to fit compact rows
+		/// </summary>
+		[DynamicWindowsRuntimeCast(typeof(ScaleTransform))]
+		protected static void SetSelectionCheckboxSize(CheckBox? checkbox, bool isCompact)
+		{
+			if (checkbox is null || isCompact == (checkbox.RenderTransform is ScaleTransform))
+				return;
+
+			checkbox.RenderTransform = isCompact ? new ScaleTransform() { ScaleX = 0.8, ScaleY = 0.8 } : null;
+		}
+
 		[DynamicWindowsRuntimeCast(typeof(ListViewItem))]
 		[DynamicWindowsRuntimeCast(typeof(TextBlock))]
 		[DynamicWindowsRuntimeCast(typeof(TextBox))]
@@ -706,6 +743,7 @@ namespace Files.App.Views.Layouts
 				ApplyRenameBoxColors(textBox);
 				textBox.Text = editText;
 				OldItemName = editText;
+				SetRenameTextBoxSize(textBox);
 				textBlock.Visibility = Visibility.Collapsed;
 				textBox.Visibility = Visibility.Visible;
 
@@ -809,10 +847,41 @@ namespace Files.App.Views.Layouts
 			return element as SelectorItem;
 		}
 
+		protected override void OnIsRenamingItemChanged(bool isRenaming)
+		{
+			if (!isRenaming && !IsRenameRestartPending)
+				UnwatchRenameListChanges();
+		}
+
 		protected void WatchRenameContainer()
 		{
+			isListResetBeforeRenameRestart = false;
+			listResetFlagGeneration++;
 			ListViewBase.ContainerContentChanging -= ListViewBase_RenameContainerContentChanging;
 			ListViewBase.ContainerContentChanging += ListViewBase_RenameContainerContentChanging;
+			ListViewBase.Items.VectorChanged -= Items_VectorChangedBeforeRenameRestart;
+			ListViewBase.Items.VectorChanged += Items_VectorChangedBeforeRenameRestart;
+
+			var files = ParentShellPageInstance?.ShellViewModel?.FilesAndFolders;
+			if (!ReferenceEquals(renameWatchedFiles, files))
+			{
+				if (renameWatchedFiles is not null)
+					renameWatchedFiles.CollectionChanged -= FilesAndFolders_CollectionChangedBeforeRenameRestart;
+				renameWatchedFiles = files;
+				if (renameWatchedFiles is not null)
+					renameWatchedFiles.CollectionChanged += FilesAndFolders_CollectionChangedBeforeRenameRestart;
+			}
+		}
+
+		private void UnwatchRenameListChanges()
+		{
+			if (ListViewBase is not null)
+				ListViewBase.Items.VectorChanged -= Items_VectorChangedBeforeRenameRestart;
+			if (renameWatchedFiles is not null)
+			{
+				renameWatchedFiles.CollectionChanged -= FilesAndFolders_CollectionChangedBeforeRenameRestart;
+				renameWatchedFiles = null;
+			}
 		}
 
 		// Cancels the rename when its row is recycled or reused for another item, e.g. after the renamed item is deleted
@@ -824,9 +893,139 @@ namespace Files.App.Views.Layouts
 				FindRenameContainer(renameTextBox) != args.ItemContainer)
 				return;
 
+			var renamingItem = RenamingItem;
+			var keepRename = (args.InRecycleQueue || isListResetBeforeRenameRestart) &&
+				renamingItem is not null &&
+				ListViewBase.IsLoaded &&
+				(ParentShellPageInstance?.ShellViewModel?.FilesAndFolders.Contains(renamingItem) ?? false);
+
+			BeginRenameRestart(renamingItem, keepRename);
+		}
+
+		private void BeginRenameRestart(ListedItem? renamingItem, bool keepRename)
+		{
+			if (renameTextBox is null)
+				return;
+
+			// A list reset (e.g. a burst of external changes) recycles every row; keep the rename going on the item's new row
+			var text = renameTextBox.Text;
+			var selectionStart = renameTextBox.SelectionStart;
+			var selectionLength = renameTextBox.SelectionLength;
+
+			// Keeps watcher selection requests from moving the selection while the rename is restarted
+			IsRenameRestartPending = keepRename;
+
 			renameTextBox.LostFocus -= RenameTextBox_LostFocus;
 			renameTextBox.Text = OldItemName;
 			EndRename(renameTextBox);
+
+			if (!keepRename || renamingItem is null)
+			{
+				UnwatchRenameListChanges();
+				return;
+			}
+
+			DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => RestartRename(renamingItem, text, selectionStart, selectionLength, retriesLeft: 4));
+		}
+
+		private void FilesAndFolders_CollectionChangedBeforeRenameRestart(object? sender, NotifyCollectionChangedEventArgs args)
+		{
+			if (!IsRenamingItem || IsRenameRestartPending || renameTextBox is null || RenamingItem is not { } renamingItem)
+				return;
+
+			if (args.Action == NotifyCollectionChangedAction.Reset)
+			{
+				isListResetBeforeRenameRestart = true;
+				listResetFlagGeneration++;
+				var keepRename = ListViewBase.IsLoaded &&
+					(ParentShellPageInstance?.ShellViewModel?.FilesAndFolders.Contains(renamingItem) ?? false);
+				BeginRenameRestart(renamingItem, keepRename);
+			}
+			else if (args.Action == NotifyCollectionChangedAction.Add &&
+				(args.NewStartingIndex < 0 || (renameWatchedFiles is not null && args.NewStartingIndex <= renameWatchedFiles.IndexOf(renamingItem))))
+			{
+				isListResetBeforeRenameRestart = true;
+				var generation = ++listResetFlagGeneration;
+				DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+				{
+					if (generation == listResetFlagGeneration && !IsRenameRestartPending)
+						isListResetBeforeRenameRestart = false;
+				});
+			}
+		}
+
+		private void Items_VectorChangedBeforeRenameRestart(IObservableVector<object> sender, IVectorChangedEventArgs args)
+		{
+			if (args.CollectionChange != CollectionChange.Reset)
+				return;
+
+			isListResetBeforeRenameRestart = true;
+			listResetFlagGeneration++;
+			if (!IsRenamingItem || IsRenameRestartPending || renameTextBox is null || RenamingItem is not { } renamingItem)
+				return;
+
+			var keepRename = ListViewBase.IsLoaded &&
+				(ParentShellPageInstance?.ShellViewModel?.FilesAndFolders.Contains(renamingItem) ?? false);
+			BeginRenameRestart(renamingItem, keepRename);
+		}
+
+		[DynamicWindowsRuntimeCast(typeof(ScrollViewer))]
+		private bool IsInViewport(SelectorItem container)
+		{
+			if (ListViewBase.FindDescendant<ScrollViewer>() is not { } scrollViewer)
+				return true;
+
+			var bounds = container.TransformToVisual(scrollViewer).TransformBounds(new(0, 0, container.ActualWidth, container.ActualHeight));
+			return bounds.Bottom > 0 && bounds.Top < scrollViewer.ViewportHeight && bounds.Right > 0 && bounds.Left < scrollViewer.ViewportWidth;
+		}
+
+		[DynamicWindowsRuntimeCast(typeof(SelectorItem))]
+		private void RestartRename(ListedItem item, string text, int selectionStart, int selectionLength, int retriesLeft)
+		{
+			if (!ListViewBase.IsLoaded || IsRenamingItem || !(ParentShellPageInstance?.ShellViewModel?.FilesAndFolders.Contains(item) ?? false))
+			{
+				IsRenameRestartPending = false;
+				UnwatchRenameListChanges();
+				return;
+			}
+
+			// A row the user scrolled out of view ends the rename as before; selecting it again would scroll the list back
+			if (isListResetBeforeRenameRestart)
+			{
+				ItemManipulationModel.SetSelectedItem(item);
+				ItemManipulationModel.ScrollIntoView(item);
+				ListViewBase.UpdateLayout();
+
+				if (ListViewBase.ContainerFromItem(item) is null && retriesLeft > 0)
+				{
+					DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => RestartRename(item, text, selectionStart, selectionLength, retriesLeft - 1));
+					return;
+				}
+			}
+			else
+			{
+				ListViewBase.UpdateLayout();
+				if (ListViewBase.ContainerFromItem(item) is not SelectorItem container || !IsInViewport(container))
+				{
+					IsRenameRestartPending = false;
+					UnwatchRenameListChanges();
+					return;
+				}
+
+				ItemManipulationModel.SetSelectedItem(item);
+				ListViewBase.UpdateLayout();
+			}
+
+			IsRenameRestartPending = false;
+			UnwatchRenameListChanges();
+
+			StartRenameItem();
+
+			if (!IsRenamingItem || RenamingItem != item || renameTextBox is null)
+				return;
+
+			renameTextBox.Text = text;
+			renameTextBox.Select(selectionStart, selectionLength);
 		}
 
 		protected virtual async Task CommitRenameAsync(TextBox textBox)

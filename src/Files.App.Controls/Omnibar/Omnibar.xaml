@@ -102,7 +102,11 @@
 									MaxHeight="{ThemeResource AutoSuggestListMaxHeight}"
 									Margin="{ThemeResource AutoSuggestListPadding}"
 									IsItemClickEnabled="True"
-									SelectionMode="Single" />
+									SelectionMode="Single">
+									<ListView.ItemContainerTransitions>
+										<TransitionCollection />
+									</ListView.ItemContainerTransitions>
+								</ListView>
 							</Border>
 						</Popup>
 

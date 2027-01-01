@@ -427,7 +427,10 @@ namespace Files.App.UserControls
 				// Initialize with current working directory or fallback to home path
 				viewModel.PathText = pendingText ?? GetDefaultPathText();
 
-				await DispatcherQueue.EnqueueOrInvokeAsync(viewModel.PopulateOmnibarSuggestionsForPathMode);
+				if (Omnibar.IsFocused)
+					await DispatcherQueue.EnqueueOrInvokeAsync(viewModel.PopulateOmnibarSuggestionsForPathMode);
+				else
+					viewModel.ClearPathModeSuggestions();
 			}
 			else if (e.NewMode == OmnibarCommandPaletteMode)
 			{
@@ -479,6 +482,9 @@ namespace Files.App.UserControls
 
 				// When Omnibar loses focus, revert to Path Mode to display BreadcrumbBar
 				Omnibar.CurrentSelectedMode = OmnibarPathMode;
+
+				// Gaining focus populates the path suggestions again, so the previous ones can't show meanwhile
+				ViewModel?.ClearPathModeSuggestions();
 			}
 		}
 

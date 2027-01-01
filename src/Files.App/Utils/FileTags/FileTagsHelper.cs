@@ -24,8 +24,7 @@ namespace Files.App.Utils.FileTags
 		/// <returns>True if the user confirmed and tags were removed; otherwise false.</returns>
 		public static async Task<bool> RemoveTagsAsync(IEnumerable<ListedItem> items)
 		{
-			var itemsWithTags = items.Where(item => item.FileTags is { Length: > 0 }).ToList();
-			if (itemsWithTags.Count == 0)
+			if (SelectItemsForTagRemoval(items) is not { } itemList)
 				return false;
 
 			var confirmed = await DialogDisplayHelper.ShowDialogAsync(
@@ -37,7 +36,8 @@ namespace Files.App.Utils.FileTags
 			if (!confirmed)
 				return false;
 
-			await Task.WhenAll(itemsWithTags.Select(item => item.EditFileTagsAsync(_ => [])));
+			// Every item, as those whose tags haven't loaded yet may have tags too
+			await Task.WhenAll(itemList.Select(item => item.EditFileTagsAsync(_ => [])));
 
 			return true;
 		}

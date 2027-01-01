@@ -18,6 +18,50 @@ namespace Files.Platform.Tests.Tags
 	public sealed class FileTagsHelperTests
 	{
 		[TestMethod]
+		public void SelectItemsForTagRemoval_IncludesUnloadedItemsWhenAnyItemHasLoadedTags()
+		{
+			using var fixture = new TagFixture();
+			var tagged = new ListedItem { ItemPath = "/tagged" };
+			tagged.SetLoadedFileTags(["a"]);
+			var unloaded = new ListedItem { ItemPath = "/unloaded" };
+			var empty = new ListedItem { ItemPath = "/empty" };
+			empty.SetLoadedFileTags([]);
+
+			Assert.IsNull(FileTagsHelper.SelectItemsForTagRemoval([unloaded, empty]));
+
+			var selected = FileTagsHelper.SelectItemsForTagRemoval([tagged, unloaded, empty, null!]);
+			Assert.IsNotNull(selected);
+			CollectionAssert.AreEqual(new[] { tagged, unloaded, empty }, selected.ToArray());
+		}
+
+		[TestMethod]
+		public async Task EditFileTagsAsync_NoOpEditDoesNotWriteTags()
+		{
+			using var fixture = new TagFixture();
+			var result = await FileTagsHelper.EditFileTagsAsync("/untagged", _ => []);
+
+			Assert.AreEqual(0, result!.Length);
+			Assert.AreEqual(0, fixture.Store.WriteCalls);
+			Assert.IsFalse(FileTagsHelper.GetDbInstance().IsXattrStale("/untagged"));
+		}
+
+		[TestMethod]
+		public async Task EditFileTagsAsync_UnloadedItemWithStoredTagsIsCleared()
+		{
+			using var fixture = new TagFixture();
+			fixture.Store.Tags["/unloaded-tagged"] = ["A"];
+			var item = new ListedItem { ItemPath = "/unloaded-tagged" };
+			Assert.IsNull(item.FileTags);
+
+			await item.EditFileTagsAsync(_ => []);
+
+			Assert.IsNotNull(item.FileTags);
+			Assert.AreEqual(0, item.FileTags.Length);
+			Assert.AreEqual(0, fixture.Store.Tags["/unloaded-tagged"].Length);
+			Assert.AreEqual(1, fixture.Store.WriteCalls);
+		}
+
+		[TestMethod]
 		public async Task Drain_WaitsForAllQueuedEditsAndPersistsThem()
 		{
 			using var fixture = new TagFixture();
@@ -465,6 +509,7 @@ namespace Files.Platform.Tests.Tags
 			public bool SupportsXattrs { get; set; } = true;
 			public bool WritesSucceed { get; set; } = true;
 			public bool BlockReads { get; set; }
+			public int WriteCalls;
 			public TaskCompletionSource ReadEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			public ManualResetEventSlim ReadRelease { get; } = new();
 			public IReadOnlyList<string> ReadTags(string path)
@@ -478,6 +523,7 @@ namespace Files.Platform.Tests.Tags
 			}
 			public bool WriteTags(string path, IReadOnlyList<string> tags)
 			{
+				Interlocked.Increment(ref WriteCalls);
 				if (path == "/blocked" && !Entered.Task.IsCompleted)
 				{
 					Entered.SetResult();
