@@ -150,6 +150,7 @@ namespace Files.App.Views.Layouts
 				UpdateRenamingItemToolTip();
 			}
 		}
+		public bool IsRenameRestartPending { get; protected set; }
 		public bool LockPreviewPaneContent { get; set; }
 
 		protected static TimeSpan RenameDoubleClickGuardDuration
