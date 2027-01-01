@@ -1,0 +1,11 @@
+key ctrl+l
+sleep 1
+key ctrl+a
+type --delay 15 /tmp/lf-ui/s13b/home/Downloads/col1/col2/col3/col4/empty
+sleep 1
+key Return
+sleep 4
+shot 01-empty-open
+exec touch	Downloads/col1/col2/col3/col4/empty/marker.txt
+sleep 3
+shot 02-with-marker

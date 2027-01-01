@@ -151,6 +151,21 @@ for c in a b c d e f; do
 	drives[s12$c]=""
 	if [[ $# -eq 0 || " $* " == *" s12$c "* ]]; then scenario "s12$c"; fi
 done
+# Upstream pass 13, part 2: rename survives watcher burst (s13a), empty folder column visible (s13b), no stale Omnibar suggestions (s13c), Info pane item count (s13d).
+about+=(
+	[s13a]="renaming survives a burst of files created in the same folder"
+	[s13b]="an empty folder's column is scrolled into view in Columns layout"
+	[s13c]="opening the address bar does not show previous suggestions"
+	[s13d]="Info pane item count updates when files are added or removed in the open folder"
+)
+seed+=(
+	[s13a]="$dir/seed-rename.sh" [s13b]="$dir/seed-empty-column.sh"
+	[s13c]="$dir/seed-omnibar-suggestions.sh" [s13d]="$dir/seed-infopane.sh"
+)
+for c in a b c d; do
+	drives[s13$c]=""
+	if [[ $# -eq 0 || " $* " == *" s13$c "* ]]; then scenario "s13$c"; fi
+done
 if [[ $# -eq 0 || " $* " == *" s3a "* ]]; then scenario s3a; fi
 if [[ $# -eq 0 || " $* " == *" s4a "* ]]; then scenario s4a; fi
 # The update path with the real alpha17 release; it starts the apps itself, one after the other on the same home.

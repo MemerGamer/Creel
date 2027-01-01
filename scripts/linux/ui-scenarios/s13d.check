@@ -1,0 +1,6 @@
+# Info pane item count updates when files are added or removed in the open folder. $1 is the sandbox home.
+home="$1"; out="$(dirname "$home")"; dir="$(dirname "$0")"
+changed="$(python3 -I "$dir/same-picture.py" "$out/01-two-items.png" "$out/02-five-items.png" 940 120 320 580)"
+echo "--- info pane 2 -> 5 compare: $changed"
+[[ "$changed" == different* ]] || echo "FAIL: Info pane did not update when files were created in Downloads ($changed)"
+exit 0
