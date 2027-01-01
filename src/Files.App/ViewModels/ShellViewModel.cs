@@ -72,6 +72,9 @@ namespace Files.App.ViewModels
 		// Only used for Binding and ApplyFilesAndFoldersChangesAsync, don't manipulate on this!
 		public BulkConcurrentObservableCollection<ListedItem> FilesAndFolders { get; }
 
+		// Number of items in the folder, including the ones hidden by the filter
+		public int TotalItemsCount { get; private set; }
+
 		private readonly LayoutPreferencesManager folderSettings;
 
 		private ListedItem? currentFolder;
@@ -427,6 +430,7 @@ namespace Files.App.ViewModels
 
 			// The previous listing stays visible through navigation, so drop it before showing the indicator
 			FilesAndFolders.Clear();
+			TotalItemsCount = 0;
 			IsLocationUnavailable = true;
 		}
 
@@ -957,6 +961,7 @@ namespace Files.App.ViewModels
 				AppMemoryHelper.RequestTrim();
 			filesAndFolders.Clear();
 			FilesAndFolders.Clear();
+			TotalItemsCount = 0;
 			CancelSearch();
 		}
 
@@ -1168,6 +1173,8 @@ namespace Files.App.ViewModels
 						? filesAndFoldersLocal
 						: await Task.Run(() => filesAndFoldersLocal.Where(x => MatchesFilter(x, filter)).ToList(), addFilesCTS.Token);
 
+					var totalItemsCount = filesAndFoldersLocal.Count(x => !x.IsAlternateStream);
+
 					await dispatcherQueue.EnqueueOrInvokeAsync(() =>
 					{
 						try
@@ -1176,6 +1183,7 @@ namespace Files.App.ViewModels
 								return;
 
 							pendingSearchResults.Clear();
+							TotalItemsCount = totalItemsCount;
 
 							// A few watcher changes must not rebuild (and visibly blank) the whole list
 							if (TryApplyIncrementalDisplayChanges(displayedFilesAndFolders, incrementalChangeLimit ?? MaxIncrementalChanges))

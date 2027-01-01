@@ -474,7 +474,8 @@ namespace Files.App.Views.Shells
 			}
 
 			contentPage.StatusBarViewModel.DirectoryItemCount = $"{shellViewModel.FilesAndFolders.Count} {directoryItemCountLocalization}";
-			contentPage.InfoPaneViewModel.DirectoryItemCount = $"{shellViewModel.FilesAndFolders.Count} {directoryItemCountLocalization}";
+			var totalItemsCount = shellViewModel.TotalItemsCount;
+			contentPage.InfoPaneViewModel.DirectoryItemCount = $"{totalItemsCount} {Strings.Items.GetLocalizedFormatResource(totalItemsCount)}";
 			contentPage.UpdateSelectionSize();
 		}
 
