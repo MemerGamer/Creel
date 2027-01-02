@@ -764,61 +764,85 @@ namespace Files.App.Views.Layouts
 		{
 			ResetPendingRemovalFocus();
 
-			if (this is not BaseGroupableLayoutPage || ItemsControl is not ListViewBase list || removedItems.Count == 0 || !CanRestoreRemovalFocus())
-				return;
-
-			var focused = FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
-			var focusedContainer = focused as SelectorItem ?? focused?.FindAscendant<SelectorItem>();
-			var isFocusOnListOrItem = focused is not null &&
-				(ReferenceEquals(focused, list) || (focusedContainer is not null && focusedContainer.FindAscendant<ListViewBase>() == list));
-			if (!isFocusOnListOrItem)
-				return;
-
-			var removedSet = removedItems.ToHashSet(ReferenceEqualityComparer.Instance);
-			var removedPaths = removedItems
-				.Where(item => !string.IsNullOrEmpty(item.ItemPath))
-				.Select(item => item.ItemPath!)
-				.ToHashSet(StringComparer.Ordinal);
-
-			if (focusedContainer is not null &&
-				list.ItemFromContainer(focusedContainer) is ListedItem focusedItem &&
-				!IsRemovedItem(focusedItem, removedSet, removedPaths))
-				return;
-
-			var firstDeletedIndex = -1;
-			for (var i = 0; i < list.Items.Count; i++)
+			try
 			{
-				if (list.Items[i] is ListedItem item && IsRemovedItem(item, removedSet, removedPaths))
+				if (this is not BaseGroupableLayoutPage || ItemsControl is not ListViewBase list || removedItems.Count == 0 || !CanRestoreRemovalFocus())
+					return;
+
+				var focused = FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+				var focusedContainer = focused as SelectorItem ?? focused?.FindAscendant<SelectorItem>();
+				var isFocusOnListOrItem = focused is not null &&
+					(ReferenceEquals(focused, list) || (focusedContainer is not null && focusedContainer.FindAscendant<ListViewBase>() == list));
+				if (!isFocusOnListOrItem)
+					return;
+
+				var removedSet = removedItems.ToHashSet(ReferenceEqualityComparer.Instance);
+				var removedPaths = removedItems
+					.Where(item => !string.IsNullOrEmpty(item.ItemPath))
+					.Select(item => item.ItemPath!)
+					.ToHashSet(StringComparer.Ordinal);
+
+				if (focusedContainer is not null &&
+					list.ItemFromContainer(focusedContainer) is ListedItem focusedItem &&
+					!IsRemovedItem(focusedItem, removedSet, removedPaths))
+					return;
+
+				var firstDeletedIndex = -1;
+				for (var i = 0; i < list.Items.Count; i++)
 				{
-					firstDeletedIndex = i;
-					break;
+					if (list.Items[i] is ListedItem item && IsRemovedItem(item, removedSet, removedPaths))
+					{
+						firstDeletedIndex = i;
+						break;
+					}
 				}
+
+				if (firstDeletedIndex < 0)
+					return;
+
+				pendingRemovalFocusIndex = firstDeletedIndex;
+				pendingRemovalFocusAwaitsGroupedRebuild = IsDesktopGrouped;
+				pendingRemovalFocusFolder = ParentShellPageInstance?.ShellViewModel?.WorkingDirectory;
 			}
-
-			if (firstDeletedIndex < 0)
-				return;
-
-			pendingRemovalFocusIndex = firstDeletedIndex;
-			pendingRemovalFocusAwaitsGroupedRebuild = IsDesktopGrouped;
-			pendingRemovalFocusFolder = ParentShellPageInstance?.ShellViewModel?.WorkingDirectory;
+			catch (Exception ex)
+			{
+				ResetPendingRemovalFocus();
+				App.Logger.LogWarning(ex, "Failed to record focus before removing items.");
+			}
 		}
 
 		private void ShellViewModel_ItemsRemoved(object? sender, bool succeeded)
 		{
-			if (!succeeded)
+			try
+			{
+				if (!succeeded)
+				{
+					ResetPendingRemovalFocus();
+					return;
+				}
+
+				if (pendingRemovalFocusIndex >= 0 && !pendingRemovalFocusAwaitsGroupedRebuild)
+					ApplyPendingRemovalFocus();
+			}
+			catch (Exception ex)
 			{
 				ResetPendingRemovalFocus();
-				return;
+				App.Logger.LogWarning(ex, "Failed to restore focus after removing items.");
 			}
-
-			if (pendingRemovalFocusIndex >= 0 && !pendingRemovalFocusAwaitsGroupedRebuild)
-				ApplyPendingRemovalFocus();
 		}
 
 		private void OnDesktopGroupedItemsRebuilt()
 		{
-			if (pendingRemovalFocusIndex >= 0 && pendingRemovalFocusAwaitsGroupedRebuild)
-				ApplyPendingRemovalFocus();
+			try
+			{
+				if (pendingRemovalFocusIndex >= 0 && pendingRemovalFocusAwaitsGroupedRebuild)
+					ApplyPendingRemovalFocus();
+			}
+			catch (Exception ex)
+			{
+				ResetPendingRemovalFocus();
+				App.Logger.LogWarning(ex, "Failed to restore focus after rebuilding grouped items.");
+			}
 		}
 
 		private void ResetPendingRemovalFocus()
