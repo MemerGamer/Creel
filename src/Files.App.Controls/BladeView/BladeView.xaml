@@ -31,7 +31,8 @@
 		<Setter Property="ItemsPanel">
 			<Setter.Value>
 				<ItemsPanelTemplate>
-					<ItemsStackPanel Orientation="Horizontal" />
+					<!--  Non-virtualizing panel: BladeView derives from ItemsControl (not Selector/ListViewBase), so Uno never notifies ItemsStackPanel's VirtualizingPanelLayout of removed/added items and stale blades get re-added from scrap on top of new ones.  -->
+					<StackPanel Orientation="Horizontal" />
 				</ItemsPanelTemplate>
 			</Setter.Value>
 		</Setter>
