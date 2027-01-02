@@ -4,7 +4,6 @@
 #if DESKTOP_MACOS
 using Files.Platform.Abstractions.Thumbnails;
 using Microsoft.Extensions.Logging;
-using System.Collections.Concurrent;
 
 namespace Files.App.Utils.Storage
 {
@@ -14,7 +13,7 @@ namespace Files.App.Utils.Storage
 	/// </summary>
 	internal static class MacOSIconHelper
 	{
-		private static readonly ConcurrentDictionary<(string Path, uint Size), byte[]?> _cache = new();
+		private static readonly MacOSIconCache _cache = new();
 
 		private static IThumbnailService Thumbnails => Ioc.Default.GetRequiredService<IThumbnailService>();
 
@@ -25,28 +24,42 @@ namespace Files.App.Utils.Storage
 				if (string.IsNullOrEmpty(path))
 					return null;
 
-				var key = (path, size);
-				if (_cache.TryGetValue(key, out var cached))
+				var returnOnlyIfCached = options.HasFlag(IconOptions.ReturnOnlyIfCached);
+				var iconOnly = isFolder || options.HasFlag(IconOptions.ReturnIconOnly);
+				var lastWriteTimeTicks = await Task.Run(() => GetLastWriteTimeTicks(path), cancellationToken);
+				if (_cache.TryGet(path, size, iconOnly, lastWriteTimeTicks, out var cached))
 					return cached;
+
+				if (returnOnlyIfCached)
+					return null;
 
 				byte[]? bytes = null;
 
-				if (!isFolder && !options.HasFlag(IconOptions.ReturnIconOnly) && !options.HasFlag(IconOptions.ReturnOnlyIfCached))
-				{
-					var thumbnailOptions = options.HasFlag(IconOptions.ReturnOnlyIfCached) ? ThumbnailOptions.ReturnOnlyIfCached : ThumbnailOptions.None;
-					bytes = await Task.Run(() => Thumbnails.GetThumbnailAsync(path, size, thumbnailOptions, cancellationToken), cancellationToken);
-				}
+				if (!iconOnly)
+					bytes = await Task.Run(() => Thumbnails.GetThumbnailAsync(path, size, ThumbnailOptions.None, cancellationToken), cancellationToken);
 
-				if (bytes is null && !options.HasFlag(IconOptions.ReturnOnlyIfCached))
+				if (bytes is null)
 					bytes = await Task.Run(() => Files.Platform.MacOS.MacOSFileIcon.Extract(path, (int)size), cancellationToken);
 
-				_cache[key] = bytes;
+				_cache.Set(path, size, iconOnly, lastWriteTimeTicks, bytes, returnOnlyIfCached);
 				return bytes;
 			}
 			catch (Exception ex) when (ex is not OperationCanceledException)
 			{
 				App.Logger?.LogDebug(ex, "Icon lookup failed");
 				return null;
+			}
+		}
+
+		private static long GetLastWriteTimeTicks(string path)
+		{
+			try
+			{
+				return System.IO.File.GetLastWriteTimeUtc(path).Ticks;
+			}
+			catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+			{
+				return 0;
 			}
 		}
 

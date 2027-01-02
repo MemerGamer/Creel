@@ -1,0 +1,29 @@
+mousemove 110 222 click 1
+sleep 2
+shot 01-downloads
+mousemove 340 160 click 1
+sleep 1
+shot 02-column-clicked
+key ctrl+l
+sleep 0.8
+key ctrl+a
+type --delay 25 /tmp/lf-ui/s17b/home/Downloads/Zeb
+sleep 1.5
+shot 03-suggestions
+key Down
+sleep 0.5
+shot 04-suggestion-selected
+key Return
+sleep 2.5
+shot 05-opened
+key ctrl+a
+sleep 1
+shot 06-selected-all
+key shift+Delete
+sleep 2
+shot 07-confirm
+key Return
+sleep 2
+key Return
+sleep 1
+shot 08-deleted

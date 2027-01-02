@@ -1,0 +1,9 @@
+# In Columns, opening a direct subfolder by choosing an address bar suggestion must focus the new column so Ctrl+A + Delete removes only its files. $1 is the sandbox home.
+home="$1"; cd "$home/Downloads" || { echo "FAIL: $home/Downloads is missing"; exit 0; }
+echo "--- listing"; find . | sort
+[[ -d ZebraLongFolderName ]] || echo "FAIL: ZebraLongFolderName itself was deleted: parent column had focus"
+[[ ! -e ZebraLongFolderName/target.txt ]] || echo "FAIL: ZebraLongFolderName/target.txt was not deleted: new column did not have focus"
+[[ ! -e ZebraLongFolderName/other.txt ]] || echo "FAIL: ZebraLongFolderName/other.txt was not deleted: new column did not have focus"
+[[ -e outside.txt ]] || echo "FAIL: outside.txt was deleted: parent column had focus"
+[[ -d OtherFolder && -e OtherFolder/keep.txt ]] || echo "FAIL: OtherFolder/keep.txt was deleted: parent column had focus"
+exit 0
