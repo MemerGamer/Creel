@@ -189,7 +189,7 @@ namespace Files.App.ViewModels
 		public event EventHandler? FocusFilterHeader;
 
 		public event EventHandler<IReadOnlyList<ListedItem>>? ItemsRemoving;
-		public event EventHandler? ItemsRemoved;
+		public event EventHandler<bool>? ItemsRemoved;
 		public event EventHandler? DirectoryInfoUpdated;
 
 		public event EventHandler? GitDirectoryUpdated;
@@ -1151,7 +1151,7 @@ namespace Files.App.ViewModels
 
 		// Apply changes immediately after manipulating on filesAndFolders completed. Folder-open flushes raise
 		// incrementalChangeLimit so their sorted batch is published through per-item inserts instead of a Reset.
-		public async Task ApplyFilesAndFoldersChangesAsync(int? incrementalChangeLimit = null, IReadOnlyList<ListedItem>? removedByOperation = null)
+		public async Task ApplyFilesAndFoldersChangesAsync(int? incrementalChangeLimit = null, bool trackRemovedFocus = false)
 		{
 			try
 			{
@@ -1187,38 +1187,51 @@ namespace Files.App.ViewModels
 							pendingSearchResults.Clear();
 							TotalItemsCount = totalItemsCount;
 
-							if (removedByOperation is { Count: > 0 })
-								ItemsRemoving?.Invoke(this, removedByOperation);
-
-							// A few watcher changes must not rebuild (and visibly blank) the whole list
-							if (TryApplyIncrementalDisplayChanges(displayedFilesAndFolders, incrementalChangeLimit ?? MaxIncrementalChanges))
+							List<ListedItem>? removedItems = null;
+							if (trackRemovedFocus && ItemsRemoving is not null && FilesAndFolders.Count > 0)
 							{
-								if (removedByOperation is { Count: > 0 })
-									ItemsRemoved?.Invoke(this, EventArgs.Empty);
-								UpdateEmptyTextType();
-								UpdateNetworkAvailabilityInfoBar();
-								DirectoryInfoUpdated?.Invoke(this, EventArgs.Empty);
-								return;
+								var desiredSet = new HashSet<ListedItem>(displayedFilesAndFolders, ReferenceEqualityComparer.Instance);
+								foreach (var existing in FilesAndFolders)
+								{
+									if (!desiredSet.Contains(existing))
+										(removedItems ??= []).Add(existing);
+								}
 							}
 
-							FilesAndFolders.BeginBulkOperation();
+							if (removedItems is { Count: > 0 })
+								ItemsRemoving?.Invoke(this, removedItems);
+
+							var mutationSucceeded = false;
 							try
 							{
-								FilesAndFolders.Clear();
-								FilesAndFolders.AddRange(displayedFilesAndFolders);
+								// A few watcher changes must not rebuild (and visibly blank) the whole list
+								if (!TryApplyIncrementalDisplayChanges(displayedFilesAndFolders, incrementalChangeLimit ?? MaxIncrementalChanges))
+								{
+									FilesAndFolders.BeginBulkOperation();
+									try
+									{
+										FilesAndFolders.Clear();
+										FilesAndFolders.AddRange(displayedFilesAndFolders);
 
-								if (folderSettings.DirectoryGroupOption != GroupOption.None)
-									OrderGroups();
+										if (folderSettings.DirectoryGroupOption != GroupOption.None)
+											OrderGroups();
+									}
+									finally
+									{
+										// Trigger CollectionChanged with NotifyCollectionChangedAction.Reset
+										// once loading is completed so that UI can be updated
+										FilesAndFolders.EndBulkOperation();
+									}
+								}
+
+								mutationSucceeded = true;
 							}
 							finally
 							{
-								// Trigger CollectionChanged with NotifyCollectionChangedAction.Reset
-								// once loading is completed so that UI can be updated
-								FilesAndFolders.EndBulkOperation();
+								if (removedItems is { Count: > 0 })
+									ItemsRemoved?.Invoke(this, mutationSucceeded);
 							}
 
-							if (removedByOperation is { Count: > 0 })
-								ItemsRemoved?.Invoke(this, EventArgs.Empty);
 							UpdateEmptyTextType();
 							UpdateNetworkAvailabilityInfoBar();
 							DirectoryInfoUpdated?.Invoke(this, EventArgs.Empty);
@@ -2780,15 +2793,12 @@ namespace Files.App.ViewModels
 		/// </summary>
 		public async Task RemoveFilesOrFoldersAsync(IReadOnlyCollection<string> paths)
 		{
-			var removedItems = new List<ListedItem>();
+			var removedAny = false;
 			foreach (var path in paths)
-			{
-				if (await RemoveFileOrFolderAsync(path) is { } removed)
-					removedItems.Add(removed);
-			}
+				removedAny |= await RemoveFileOrFolderAsync(path) is not null;
 
-			if (removedItems.Count > 0)
-				await ApplyFilesAndFoldersChangesAsync(removedByOperation: removedItems);
+			if (removedAny)
+				await ApplyFilesAndFoldersChangesAsync(trackRemovedFocus: true);
 		}
 
 		public async Task AddSearchResultsToCollectionAsync(ObservableCollection<ListedItem> searchItems, string currentSearchPath)

@@ -92,6 +92,7 @@ namespace Files.App.Views.Layouts
 		private bool isDisposed;
 		private int pendingRemovalFocusIndex = -1;
 		private bool pendingRemovalFocusAwaitsGroupedRebuild;
+		private string? pendingRemovalFocusFolder;
 		internal bool IsDisposed => isDisposed;
 
 		protected bool isDraggingSelectionRectangle;
@@ -440,8 +441,7 @@ namespace Files.App.Views.Layouts
 				shellViewModel.ItemsRemoving -= ShellViewModel_ItemsRemoving;
 				shellViewModel.ItemsRemoved -= ShellViewModel_ItemsRemoved;
 			}
-			pendingRemovalFocusIndex = -1;
-			pendingRemovalFocusAwaitsGroupedRebuild = false;
+			ResetPendingRemovalFocus();
 			ItemManipulationModel.RefreshItemsOpacityInvoked -= ItemManipulationModel_RefreshItemsOpacityInvoked;
 			jumpTimer?.Stop();
 			if (jumpTimer is not null)
@@ -741,6 +741,8 @@ namespace Files.App.Views.Layouts
 
 			shellViewModel.PropertyChanged += ContextMenuContextChanged;
 			shellViewModel.DesktopIconsHydrated += ShellViewModel_DesktopIconsHydrated;
+			shellViewModel.ItemsRemoving -= ShellViewModel_ItemsRemoving;
+			shellViewModel.ItemsRemoved -= ShellViewModel_ItemsRemoved;
 			shellViewModel.ItemsRemoving += ShellViewModel_ItemsRemoving;
 			shellViewModel.ItemsRemoved += ShellViewModel_ItemsRemoved;
 			ItemContextMenuFlyout.Opening += ItemContextFlyout_Opening;
@@ -760,8 +762,7 @@ namespace Files.App.Views.Layouts
 		[DynamicWindowsRuntimeCast(typeof(ContentDialog))]
 		private void ShellViewModel_ItemsRemoving(object? sender, IReadOnlyList<ListedItem> removedItems)
 		{
-			pendingRemovalFocusIndex = -1;
-			pendingRemovalFocusAwaitsGroupedRebuild = false;
+			ResetPendingRemovalFocus();
 
 			if (this is not BaseGroupableLayoutPage || ItemsControl is not ListViewBase list || removedItems.Count == 0 || !CanRestoreRemovalFocus())
 				return;
@@ -799,10 +800,17 @@ namespace Files.App.Views.Layouts
 
 			pendingRemovalFocusIndex = firstDeletedIndex;
 			pendingRemovalFocusAwaitsGroupedRebuild = IsDesktopGrouped;
+			pendingRemovalFocusFolder = ParentShellPageInstance?.ShellViewModel?.WorkingDirectory;
 		}
 
-		private void ShellViewModel_ItemsRemoved(object? sender, EventArgs e)
+		private void ShellViewModel_ItemsRemoved(object? sender, bool succeeded)
 		{
+			if (!succeeded)
+			{
+				ResetPendingRemovalFocus();
+				return;
+			}
+
 			if (pendingRemovalFocusIndex >= 0 && !pendingRemovalFocusAwaitsGroupedRebuild)
 				ApplyPendingRemovalFocus();
 		}
@@ -813,15 +821,25 @@ namespace Files.App.Views.Layouts
 				ApplyPendingRemovalFocus();
 		}
 
+		private void ResetPendingRemovalFocus()
+		{
+			pendingRemovalFocusIndex = -1;
+			pendingRemovalFocusAwaitsGroupedRebuild = false;
+			pendingRemovalFocusFolder = null;
+		}
+
 		[DynamicWindowsRuntimeCast(typeof(ListViewBase))]
 		[DynamicWindowsRuntimeCast(typeof(Control))]
 		private void ApplyPendingRemovalFocus()
 		{
 			var targetIndex = pendingRemovalFocusIndex;
-			pendingRemovalFocusIndex = -1;
-			pendingRemovalFocusAwaitsGroupedRebuild = false;
+			var expectedFolder = pendingRemovalFocusFolder;
+			ResetPendingRemovalFocus();
 
-			if (targetIndex < 0 || ItemsControl is not ListViewBase list || !CanRestoreRemovalFocus())
+			if (targetIndex < 0 ||
+				ItemsControl is not ListViewBase list ||
+				!CanRestoreRemovalFocus() ||
+				!string.Equals(expectedFolder, ParentShellPageInstance?.ShellViewModel?.WorkingDirectory, StringComparison.Ordinal))
 				return;
 
 			ListedItem? targetItem = null;
@@ -1183,7 +1201,11 @@ namespace Files.App.Views.Layouts
 		{
 			base.OnNavigatingFrom(e);
 			InvalidateContextMenuBuild();
-			ParentShellPageInstance.GetRequiredShellViewModel().PropertyChanged -= ContextMenuContextChanged;
+			var shellViewModel = ParentShellPageInstance.GetRequiredShellViewModel();
+			shellViewModel.PropertyChanged -= ContextMenuContextChanged;
+			shellViewModel.ItemsRemoving -= ShellViewModel_ItemsRemoving;
+			shellViewModel.ItemsRemoved -= ShellViewModel_ItemsRemoved;
+			ResetPendingRemovalFocus();
 			shellContextMenuItemCancellationToken?.Cancel();
 			navigationArguments = null;
 

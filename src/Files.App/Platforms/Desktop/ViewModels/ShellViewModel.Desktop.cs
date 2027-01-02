@@ -759,7 +759,7 @@ namespace Files.App.ViewModels
 				if (!string.IsNullOrEmpty(FilesAndFoldersFilter) || folderSettings.DirectoryGroupOption != GroupOption.None)
 				{
 					await OrderFilesAndFoldersAsync();
-					await ApplyFilesAndFoldersChangesAsync();
+					await ApplyFilesAndFoldersChangesAsync(trackRemovedFocus: removed.Count > 0);
 					return;
 				}
 
@@ -1190,7 +1190,7 @@ namespace Files.App.ViewModels
 
 			if (added.Count > 0 || removedAny)
 			{
-				await ApplyFilesAndFoldersChangesAsync();
+				await ApplyFilesAndFoldersChangesAsync(trackRemovedFocus: removedAny);
 
 				if (added.Count == 1)
 					await RequestSelectionAsync(added);
