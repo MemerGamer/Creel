@@ -202,8 +202,62 @@ namespace Files.App.Helpers
 			void OnChanged(object? sender, PropertyChangedEventArgs e) => closed.TrySetResult();
 		}
 
+		[DynamicWindowsRuntimeCast(typeof(UIElement))]
+		[DynamicWindowsRuntimeCast(typeof(Control))]
+		[DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
+		[DynamicWindowsRuntimeCast(typeof(DependencyObject))]
+		[DynamicWindowsRuntimeCast(typeof(ContentDialog))]
 		private static async Task<ContentDialogResult> ShowCoreAsync(ContentDialog dialog)
 		{
+			var xamlRoot = MainWindow.Instance?.Content?.XamlRoot;
+			var previousFocus = xamlRoot is not null
+				? FocusManager.GetFocusedElement(xamlRoot) as UIElement
+				: null;
+			var previousFocusState = previousFocus is Control { FocusState: not FocusState.Unfocused } control
+				? control.FocusState
+				: FocusState.Programmatic;
+			var weakPrevious = previousFocus is not null ? new WeakReference<UIElement>(previousFocus) : null;
+			var focusWasInDialog = false;
+
+			// Uno's ContentDialog sets IsLightDismissEnabled = false, so Popup never saves or restores
+			// focus and closing moves focus to the window's first tab stop (TabActionsButton).
+			void OnClosing(ContentDialog sender, ContentDialogClosingEventArgs args)
+			{
+				if (args.Cancel)
+					return;
+
+				focusWasInDialog = xamlRoot is not null && IsElementInsideDialog(FocusManager.GetFocusedElement(xamlRoot), sender);
+			}
+
+			void OnClosed(ContentDialog sender, ContentDialogClosedEventArgs args)
+			{
+				if (!focusWasInDialog || weakPrevious is null || App.AppModel.IsMainWindowClosed)
+					return;
+
+				var currentRoot = MainWindow.Instance?.Content?.XamlRoot;
+				if (currentRoot is null || currentRoot != xamlRoot)
+					return;
+
+				if (!weakPrevious.TryGetTarget(out var target) || !CanRestoreDialogFocus(target, currentRoot))
+					return;
+
+				if (VisualTreeHelper.GetOpenPopupsForXamlRoot(currentRoot).Any(popup => popup.Child is ContentDialog))
+					return;
+
+				var currentFocus = FocusManager.GetFocusedElement(currentRoot);
+				var firstFocusable = currentRoot.Content is not null
+					? FocusManager.FindFirstFocusableElement(currentRoot.Content)
+					: null;
+				if (currentFocus is not null &&
+					!IsElementInsideDialog(currentFocus, sender) &&
+					!ReferenceEquals(currentFocus, firstFocusable))
+					return;
+
+				target.Focus(previousFocusState);
+			}
+
+			dialog.Closing += OnClosing;
+			dialog.Closed += OnClosed;
 			try
 			{
 				CanShowDialog = false;
@@ -215,9 +269,20 @@ namespace Files.App.Helpers
 			}
 			finally
 			{
+				dialog.Closing -= OnClosing;
+				dialog.Closed -= OnClosed;
 				CanShowDialog = true;
 			}
 		}
+
+		[DynamicWindowsRuntimeCast(typeof(DependencyObject))]
+		private static bool IsElementInsideDialog(object? element, ContentDialog dialog)
+			=> (element as DependencyObject)?.FindAscendantOrSelf<ContentDialog>() == dialog;
+
+		private static bool CanRestoreDialogFocus(UIElement target, XamlRoot xamlRoot)
+			=> target is FrameworkElement { IsLoaded: true, Visibility: Visibility.Visible } &&
+				target.XamlRoot == xamlRoot &&
+				target is not Control { IsEnabled: false };
 
 		[DynamicWindowsRuntimeCast(typeof(ContentDialog))]
 		public static async Task<DialogResult> TryShowAsync<TViewModel>(this IDialog<TViewModel> dialog)

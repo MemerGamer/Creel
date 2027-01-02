@@ -90,6 +90,8 @@ namespace Files.App.Views.Layouts
 		private bool shiftPressed;
 		private bool itemDragging;
 		private bool isDisposed;
+		private int pendingRemovalFocusIndex = -1;
+		private bool pendingRemovalFocusAwaitsGroupedRebuild;
 		internal bool IsDisposed => isDisposed;
 
 		protected bool isDraggingSelectionRectangle;
@@ -435,7 +437,11 @@ namespace Files.App.Views.Layouts
 			{
 				shellViewModel.PropertyChanged -= ContextMenuContextChanged;
 				shellViewModel.DesktopIconsHydrated -= ShellViewModel_DesktopIconsHydrated;
+				shellViewModel.ItemsRemoving -= ShellViewModel_ItemsRemoving;
+				shellViewModel.ItemsRemoved -= ShellViewModel_ItemsRemoved;
 			}
+			pendingRemovalFocusIndex = -1;
+			pendingRemovalFocusAwaitsGroupedRebuild = false;
 			ItemManipulationModel.RefreshItemsOpacityInvoked -= ItemManipulationModel_RefreshItemsOpacityInvoked;
 			jumpTimer?.Stop();
 			if (jumpTimer is not null)
@@ -735,6 +741,8 @@ namespace Files.App.Views.Layouts
 
 			shellViewModel.PropertyChanged += ContextMenuContextChanged;
 			shellViewModel.DesktopIconsHydrated += ShellViewModel_DesktopIconsHydrated;
+			shellViewModel.ItemsRemoving += ShellViewModel_ItemsRemoving;
+			shellViewModel.ItemsRemoved += ShellViewModel_ItemsRemoved;
 			ItemContextMenuFlyout.Opening += ItemContextFlyout_Opening;
 			BaseContextMenuFlyout.Opening += BaseContextFlyout_Opening;
 
@@ -745,6 +753,119 @@ namespace Files.App.Views.Layouts
 			ItemContextFlyoutHost.InvocationPointProvider = () => contextInvocationValid ? (this, contextInvocationPosition) : null;
 			BaseContextFlyoutHost.InvocationPointProvider = () => contextInvocationValid ? (this, contextInvocationPosition) : null;
 		}
+
+		[DynamicWindowsRuntimeCast(typeof(ListViewBase))]
+		[DynamicWindowsRuntimeCast(typeof(DependencyObject))]
+		[DynamicWindowsRuntimeCast(typeof(SelectorItem))]
+		[DynamicWindowsRuntimeCast(typeof(ContentDialog))]
+		private void ShellViewModel_ItemsRemoving(object? sender, IReadOnlyList<ListedItem> removedItems)
+		{
+			pendingRemovalFocusIndex = -1;
+			pendingRemovalFocusAwaitsGroupedRebuild = false;
+
+			if (this is not BaseGroupableLayoutPage || ItemsControl is not ListViewBase list || removedItems.Count == 0 || !CanRestoreRemovalFocus())
+				return;
+
+			var focused = FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+			var focusedContainer = focused as SelectorItem ?? focused?.FindAscendant<SelectorItem>();
+			var isFocusOnListOrItem = focused is not null &&
+				(ReferenceEquals(focused, list) || (focusedContainer is not null && focusedContainer.FindAscendant<ListViewBase>() == list));
+			if (!isFocusOnListOrItem)
+				return;
+
+			var removedSet = removedItems.ToHashSet(ReferenceEqualityComparer.Instance);
+			var removedPaths = removedItems
+				.Where(item => !string.IsNullOrEmpty(item.ItemPath))
+				.Select(item => item.ItemPath!)
+				.ToHashSet(StringComparer.Ordinal);
+
+			if (focusedContainer is not null &&
+				list.ItemFromContainer(focusedContainer) is ListedItem focusedItem &&
+				!IsRemovedItem(focusedItem, removedSet, removedPaths))
+				return;
+
+			var firstDeletedIndex = -1;
+			for (var i = 0; i < list.Items.Count; i++)
+			{
+				if (list.Items[i] is ListedItem item && IsRemovedItem(item, removedSet, removedPaths))
+				{
+					firstDeletedIndex = i;
+					break;
+				}
+			}
+
+			if (firstDeletedIndex < 0)
+				return;
+
+			pendingRemovalFocusIndex = firstDeletedIndex;
+			pendingRemovalFocusAwaitsGroupedRebuild = IsDesktopGrouped;
+		}
+
+		private void ShellViewModel_ItemsRemoved(object? sender, EventArgs e)
+		{
+			if (pendingRemovalFocusIndex >= 0 && !pendingRemovalFocusAwaitsGroupedRebuild)
+				ApplyPendingRemovalFocus();
+		}
+
+		private void OnDesktopGroupedItemsRebuilt()
+		{
+			if (pendingRemovalFocusIndex >= 0 && pendingRemovalFocusAwaitsGroupedRebuild)
+				ApplyPendingRemovalFocus();
+		}
+
+		[DynamicWindowsRuntimeCast(typeof(ListViewBase))]
+		[DynamicWindowsRuntimeCast(typeof(Control))]
+		private void ApplyPendingRemovalFocus()
+		{
+			var targetIndex = pendingRemovalFocusIndex;
+			pendingRemovalFocusIndex = -1;
+			pendingRemovalFocusAwaitsGroupedRebuild = false;
+
+			if (targetIndex < 0 || ItemsControl is not ListViewBase list || !CanRestoreRemovalFocus())
+				return;
+
+			ListedItem? targetItem = null;
+			ListedItem? lastItem = null;
+			for (var i = 0; i < list.Items.Count; i++)
+			{
+				if (list.Items[i] is not ListedItem item)
+					continue;
+
+				lastItem = item;
+				if (i >= targetIndex && targetItem is null)
+					targetItem = item;
+			}
+
+			// Focus without selecting so a follow-up Delete never removes an item the user didn't select.
+			targetItem ??= lastItem;
+			if (targetItem is not null)
+			{
+				list.ScrollIntoView(targetItem);
+				list.UpdateLayout();
+				if (list.ContainerFromItem(targetItem) is Control container)
+					container.Focus(FocusState.Keyboard);
+				else
+					list.Focus(FocusState.Programmatic);
+			}
+			else
+			{
+				list.UpdateLayout();
+				list.Focus(FocusState.Programmatic);
+			}
+		}
+
+		[DynamicWindowsRuntimeCast(typeof(ContentDialog))]
+		private bool CanRestoreRemovalFocus() =>
+			!isDisposed &&
+			IsLoaded &&
+			ParentShellPageInstance is { IsCurrentInstance: true, IsCurrentPane: true } &&
+			!IsRenamingItem &&
+			XamlRoot is { } root &&
+			!UIHelpers.IsTextInputFocused(root) &&
+			!VisualTreeHelper.GetOpenPopupsForXamlRoot(root).Any(popup => popup.Child is ContentDialog);
+
+		private static bool IsRemovedItem(ListedItem item, HashSet<object> removedSet, HashSet<string> removedPaths) =>
+			removedSet.Contains(item) || (!string.IsNullOrEmpty(item.ItemPath) && removedPaths.Contains(item.ItemPath));
 
 		[DynamicWindowsRuntimeCast(typeof(SelectorItem))]
 		private void ShellViewModel_DesktopIconsHydrated(
