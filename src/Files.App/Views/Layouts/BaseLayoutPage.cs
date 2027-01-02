@@ -855,19 +855,26 @@ namespace Files.App.Views.Layouts
 			}
 
 			// Focus without selecting so a follow-up Delete never removes an item the user didn't select.
+			// Update layout before ContainerFromItem/ScrollIntoView so Uno finishes clearing the removed container first.
+			list.UpdateLayout();
 			targetItem ??= lastItem;
 			if (targetItem is not null)
 			{
-				list.ScrollIntoView(targetItem);
-				list.UpdateLayout();
-				if (list.ContainerFromItem(targetItem) is Control container)
+				var container = list.ContainerFromItem(targetItem) as Control;
+				if (container is null)
+				{
+					list.ScrollIntoView(targetItem);
+					list.UpdateLayout();
+					container = list.ContainerFromItem(targetItem) as Control;
+				}
+
+				if (container is not null)
 					container.Focus(FocusState.Keyboard);
 				else
 					list.Focus(FocusState.Programmatic);
 			}
 			else
 			{
-				list.UpdateLayout();
 				list.Focus(FocusState.Programmatic);
 			}
 		}
