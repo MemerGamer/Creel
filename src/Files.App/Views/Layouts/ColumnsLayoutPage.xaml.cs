@@ -503,9 +503,10 @@ namespace Files.App.Views.Layouts
 			// The column's page is set a few dispatcher turns after it's opened and its items arrive after that, so it's checked until then
 			void TryMoveFocus()
 			{
-				// Gives up if the column was replaced or closed, or the focus left the column the key was pressed in
+				// Gives up if the column was replaced or closed, the source column is renaming, or the focus left the column the key was pressed in
 				if (XamlRoot is null ||
 					ColumnHost.ActiveBlades.ElementAtOrDefault(currentBladeIndex) != targetBlade ||
+					RetrieveBladeColumnViewBase(sourceBlade)?.IsRenamingItem is true ||
 					(FocusManager.GetFocusedElement(XamlRoot) as DependencyObject)?.FindAscendant<BladeItem>() != sourceBlade)
 					return;
 
