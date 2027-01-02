@@ -563,14 +563,17 @@ namespace Files.App.Views.Layouts
 			{
 				DismissOtherBlades(relativeIndex);
 
+				BladeItem? lastNewBlade = null;
 				for (int ii = lastCommonItemIndex + 1; ii < destComponents.Count; ii++)
 				{
 					var (frame, newblade) = CreateAndAddNewBlade();
+					lastNewBlade = newblade;
 
 					var columnParam = new ColumnParam
 					{
 						Column = ColumnHost.ActiveBlades.IndexOf(newblade),
-						NavPathParam = destComponents[ii].Path
+						NavPathParam = destComponents[ii].Path,
+						FocusOnNavigation = ii == destComponents.Count - 1
 					};
 
 					if (navArgs is not null)
@@ -581,6 +584,19 @@ namespace Files.App.Views.Layouts
 					}
 
 					frame.Navigate(typeof(ColumnShellPage), columnParam);
+				}
+
+				if (lastNewBlade is not null)
+				{
+					// Make the newly opened column active immediately so callers like the address bar focus and target it
+					foreach (var blade in ColumnHost.ActiveBlades)
+					{
+						if ((blade.Content as Frame)?.Content is ColumnShellPage shell)
+							shell.IsCurrentInstance = blade == lastNewBlade;
+					}
+
+					if ((lastNewBlade.Content as Frame)?.Content is ColumnShellPage newShell)
+						ContentChanged(newShell);
 				}
 			}
 		}
