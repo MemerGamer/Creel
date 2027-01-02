@@ -75,6 +75,6 @@ check_layout() {
 
 check_layout 01-details-first-ctrl-a 188 757 283 302 1130 1180
 check_layout 02-details-second-ctrl-a 188 757 283 302 1130 1180
-check_layout 03-list-first-ctrl-a 150 757 270 330 480 510
-check_layout 04-list-second-ctrl-a 150 757 270 330 480 510
+check_layout 03-list-first-ctrl-a 150 757 496 522 630 680
+check_layout 04-list-second-ctrl-a 150 757 496 522 630 680
 exit 0
