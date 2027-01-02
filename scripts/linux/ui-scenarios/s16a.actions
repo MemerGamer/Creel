@@ -1,0 +1,32 @@
+mousemove 110 222 click 1
+sleep 3
+mousemove 700 300 click 1
+sleep 0.5
+mousemove 1200 10
+sleep 0.3
+key ctrl+a
+sleep 1.5
+shot 01-details-first-ctrl-a
+mousemove 700 386 click 1
+sleep 0.5
+mousemove 1200 10
+sleep 0.3
+key ctrl+a
+sleep 1.5
+shot 02-details-second-ctrl-a
+key ctrl+shift+2
+sleep 3
+mousemove 380 310 click 1
+sleep 0.5
+mousemove 1200 10
+sleep 0.3
+key ctrl+a
+sleep 1.5
+shot 03-list-first-ctrl-a
+mousemove 380 380 click 1
+sleep 0.5
+mousemove 1200 10
+sleep 0.3
+key ctrl+a
+sleep 1.5
+shot 04-list-second-ctrl-a

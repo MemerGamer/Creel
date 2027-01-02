@@ -1,0 +1,80 @@
+# Click a row, press Ctrl+A: every visible row must be ticked and highlighted. Repeat after clicking another row.
+# Covers Details (DetailsLayoutPage) and List (GridLayoutPage).
+home="$1"; out="$(dirname "$home")"; dir="$(dirname "$0")"
+
+check_highlight() {
+	local img="$1" x1="$2" x2="$3" ys="$4"
+	python3 -I - "$img" "$x1" "$x2" "$ys" <<'PY'
+import ast, statistics, struct, sys, zlib
+
+path, x1, x2, ys_text = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
+ys = ast.literal_eval(ys_text)
+data = open(path, "rb").read()
+pos, chunks = 8, []
+while pos < len(data):
+    length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+    chunks.append((kind, data[pos + 8:pos + 8 + length]))
+    pos += 12 + length
+width, height, depth, color, _, _, interlace = struct.unpack(">IIBBBBB", chunks[0][1])
+assert depth == 8 and color in (2, 6) and interlace == 0, "unsupported PNG"
+channels = 3 if color == 2 else 4
+raw = zlib.decompress(b"".join(c for k, c in chunks if k == b"IDAT"))
+stride = width * channels
+rows, prev = [], bytearray(stride)
+for y in range(height):
+    base = y * (stride + 1)
+    kind, line = raw[base], bytearray(raw[base + 1:base + 1 + stride])
+    for i in range(stride):
+        left = line[i - channels] if i >= channels else 0
+        up = prev[i]
+        upleft = prev[i - channels] if i >= channels else 0
+        if kind == 1:
+            line[i] = (line[i] + left) & 255
+        elif kind == 2:
+            line[i] = (line[i] + up) & 255
+        elif kind == 3:
+            line[i] = (line[i] + (left + up) // 2) & 255
+        elif kind == 4:
+            p = left + up - upleft
+            pa, pb, pc = abs(p - left), abs(p - up), abs(p - upleft)
+            pred = left if pa <= pb and pa <= pc else up if pb <= pc else upleft
+            line[i] = (line[i] + pred) & 255
+    rows.append(line)
+    prev = line
+
+unhighlighted = []
+for y in ys:
+    vals = []
+    for x in range(x1, min(x2, width)):
+        r, g, b = rows[y][x * channels:x * channels + 3]
+        vals.append((r + g + b) / 3)
+    med = statistics.median(vals)
+    if med > 236:
+        unhighlighted.append((y, round(med, 1)))
+if unhighlighted:
+    print(f"FAIL: {path} has unhighlighted ticked row(s): {unhighlighted}")
+else:
+    print(f"highlight ok ({len(ys)} rows)")
+PY
+}
+
+check_layout() {
+	local name="$1" top="$2" bottom="$3" left="$4" right="$5" hx1="$6" hx2="$7"
+	local line count gaps ys
+	line="$(python3 -I "$dir/check-rows-selected.py" "$out/$name.png" "$top" "$bottom" "$left" "$right")"
+	echo "--- $name: $line"
+	count="$(sed -n 's/^count=\([0-9]*\).*/\1/p' <<<"$line")"
+	gaps="$(sed -n 's/.*gaps=\(\[.*\]\)$/\1/p' <<<"$line")"
+	ys="$(sed -n 's/.*ys=\(\[[^]]*\]\).*/\1/p' <<<"$line")"
+	[[ "${count:-0}" -ge 10 ]] || echo "FAIL: $name has only ${count:-0} checked rows visible (expected >= 10)"
+	[[ "$gaps" == "[]" ]] || echo "FAIL: $name has unselected gap(s) among selected rows: $gaps"
+	if [[ -n "$ys" && "$ys" != "[]" ]]; then
+		check_highlight "$out/$name.png" "$hx1" "$hx2" "$ys"
+	fi
+}
+
+check_layout 01-details-first-ctrl-a 188 757 283 302 1130 1180
+check_layout 02-details-second-ctrl-a 188 757 283 302 1130 1180
+check_layout 03-list-first-ctrl-a 150 757 270 330 480 510
+check_layout 04-list-second-ctrl-a 150 757 270 330 480 510
+exit 0
