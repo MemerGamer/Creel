@@ -205,4 +205,13 @@ if [[ $# -eq 0 || " $* " == *" s4b "* ]]; then
 	echo "| s4b | LinuxFiles alpha17, two starts of Creel, a killed first start, alpha17 again | $result |" >>"$summary"
 	echo "::endgroup::"
 fi
+# Columns: opening a direct subfolder from the address bar must focus the new column (s17a, s17b)
+about+=(
+	[s17a]="Columns: typing a direct subfolder path in the address bar focuses the new column"
+	[s17b]="Columns: picking a direct subfolder suggestion in the address bar focuses the new column"
+)
+for name in s17a s17b; do
+	seed[$name]="$dir/seed-s17.sh"; drives[$name]=""
+	if [[ $# -eq 0 || " $* " == *" $name "* ]]; then scenario "$name"; fi
+done
 exit "$failed"
