@@ -22,13 +22,21 @@ namespace Files.App.Views.Layouts
 				ItemsControl is ListViewBase list)
 			{
 				desktopGroupedItemsSource = new DesktopGroupedItemsSource(groups, list);
+				desktopGroupedItemsSource.Rebuilt += DesktopGroupedItemsSource_Rebuilt;
 			}
 		}
 
 		private void DisposeDesktopGroupedItemsSource()
 		{
-			desktopGroupedItemsSource?.Dispose();
-			desktopGroupedItemsSource = null;
+			if (desktopGroupedItemsSource is not null)
+			{
+				desktopGroupedItemsSource.Rebuilt -= DesktopGroupedItemsSource_Rebuilt;
+				desktopGroupedItemsSource.Dispose();
+				desktopGroupedItemsSource = null;
+			}
 		}
+
+		private void DesktopGroupedItemsSource_Rebuilt(object? sender, EventArgs e)
+			=> OnDesktopGroupedItemsRebuilt();
 	}
 }

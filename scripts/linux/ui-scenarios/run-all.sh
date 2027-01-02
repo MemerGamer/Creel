@@ -219,4 +219,11 @@ done
 about[s18a]="Columns: replacing an open column by click, address bar, quick keys, and from 3 columns shows the new folder's rows"
 seed[s18a]="$dir/seed-s18a.sh"; drives[s18a]=""
 if [[ $# -eq 0 || " $* " == *" s18a "* ]]; then scenario s18a; fi
+# Keyboard focus after deleting items or cancelling a dialog (s19a)
+about+=(
+	[s19a]="Details and Columns: focus stays in the file list after partial delete, emptying a folder/column, and cancelling the delete dialog"
+)
+seed+=([s19a]="$dir/seed-s19a.sh")
+drives+=([s19a]="")
+if [[ $# -eq 0 || " $* " == *" s19a "* ]]; then scenario s19a; fi
 exit "$failed"

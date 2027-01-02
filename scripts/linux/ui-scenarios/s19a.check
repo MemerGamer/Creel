@@ -1,0 +1,81 @@
+# Focus must stay in the file list after deleting (partial or all) and after cancelling a dialog, never jumping to TabActionsButton.
+home="$1"; out="$(dirname "$home")"; cd "$home/Downloads" || { echo "FAIL: $home/Downloads is missing"; exit 0; }
+echo "--- listing"; find . | sort
+
+# Details partial delete: a.txt deleted, b.txt focused (not selected, survives Shift+Delete), Down selects c.txt which is deleted.
+[[ ! -e DetailsThree/a.txt ]] || echo "FAIL: DetailsThree/a.txt was not deleted"
+[[ -e DetailsThree/b.txt ]] || echo "FAIL: DetailsThree/b.txt was deleted unexpectedly"
+[[ ! -e DetailsThree/c.txt ]] || echo "FAIL: DetailsThree/c.txt was not deleted: Down did not advance from focused b.txt"
+[[ -e DetailsThree/cancel_keep.txt ]] || echo "FAIL: DetailsThree/cancel_keep.txt was deleted after Escape"
+[[ -e DetailsThree/copy_src.txt ]] || echo "FAIL: DetailsThree/copy_src.txt is missing"
+
+# Details after Escape + Down + Ctrl+C, then emptied folder + Ctrl+V.
+[[ ! -e DetailsEmpty/empty_me.txt ]] || echo "FAIL: DetailsEmpty/empty_me.txt was not deleted"
+[[ -e DetailsEmpty/copy_src.txt ]] || echo "FAIL: DetailsEmpty/copy_src.txt was not pasted: focus lost after Escape or emptying Details"
+
+# Columns: ColTwo emptied, Left returns to parent column where ColTwo is deleted, then Down selects outside.txt and deletes it.
+[[ ! -e ColTest/ColTwo ]] || echo "FAIL: ColTest/ColTwo was not deleted: Left from emptied column did not focus parent column"
+[[ ! -e ColTest/outside.txt ]] || echo "FAIL: ColTest/outside.txt was not deleted: Down in parent column did not select outside.txt after deleting ColTwo"
+
+# Check screenshots for the TabActionsButton "New window" flyout menu (black focus border across x=4..225, y=45..95)
+# and for a focus frame on TabActionsButton itself (black border across x=0..48, y=0..48).
+check_no_tab_actions_focus() {
+	local img="$out/$1"
+	[[ -f "$img" ]] || { echo "FAIL: missing screenshot $1"; return; }
+	python3 -I - "$img" "$1" <<'PY'
+import struct, sys, zlib
+
+path, name = sys.argv[1], sys.argv[2]
+data = open(path, "rb").read()
+pos, chunks = 8, []
+while pos < len(data):
+    length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+    chunks.append((kind, data[pos + 8:pos + 8 + length]))
+    pos += 12 + length
+width, height, depth, color, _, _, interlace = struct.unpack(">IIBBBBB", chunks[0][1])
+assert depth == 8 and color in (2, 6) and interlace == 0, f"unsupported PNG: {name}"
+channels = 3 if color == 2 else 4
+raw = zlib.decompress(b"".join(c for k, c in chunks if k == b"IDAT"))
+stride = width * channels
+prev = bytearray(stride)
+menu_rows = 0
+button_focus_rows = 0
+for y in range(height):
+    base = y * (stride + 1)
+    kind, line = raw[base], bytearray(raw[base + 1:base + 1 + stride])
+    for i in range(stride):
+        left = line[i - channels] if i >= channels else 0
+        up = prev[i]
+        upleft = prev[i - channels] if i >= channels else 0
+        if kind == 1:
+            line[i] = (line[i] + left) & 255
+        elif kind == 2:
+            line[i] = (line[i] + up) & 255
+        elif kind == 3:
+            line[i] = (line[i] + (left + up) // 2) & 255
+        elif kind == 4:
+            p = left + up - upleft
+            pa, pb, pc = abs(p - left), abs(p - up), abs(p - upleft)
+            line[i] = (line[i] + (left if pa <= pb and pa <= pc else up if pb <= pc else upleft)) & 255
+    prev = line
+    if 0 <= y <= 48:
+        dark = sum(1 for x in range(0, min(48, width)) if line[x * channels] < 60 and line[x * channels + 1] < 60 and line[x * channels + 2] < 60)
+        if dark >= 22:
+            button_focus_rows += 1
+    if 45 <= y <= 95:
+        dark = sum(1 for x in range(4, min(225, width)) if line[x * channels] < 60 and line[x * channels + 1] < 60 and line[x * channels + 2] < 60)
+        if dark > 150:
+            menu_rows += 1
+if menu_rows >= 2:
+    print(f"FAIL: {name}: TabActionsButton menu is open ({menu_rows} dark border rows)")
+elif button_focus_rows >= 2:
+    print(f"FAIL: {name}: TabActionsButton has focus frame ({button_focus_rows} dark border rows)")
+else:
+    print(f"ok: {name}: no TabActionsButton focus or menu")
+PY
+}
+
+for shot in 02-details-after-partial-delete.png 03-details-after-down.png 04-details-after-cancel.png 05-details-emptied.png 07-columns-partial-deleted.png 08-columns-emptied.png 09-columns-after-left-delete.png; do
+	check_no_tab_actions_focus "$shot"
+done
+exit 0

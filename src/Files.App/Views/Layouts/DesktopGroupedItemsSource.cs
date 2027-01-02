@@ -23,6 +23,7 @@ namespace Files.App.Views.Layouts
 		private bool disposed;
 		private bool initialBuild = true;
 
+		public event EventHandler? Rebuilt;
 		public BulkConcurrentObservableCollection<object> Items { get; } = [];
 
 		public DesktopGroupedItemsSource(BulkConcurrentObservableCollection<GroupedCollection<ListedItem>> groups, ListViewBase owner)
@@ -99,6 +100,7 @@ namespace Files.App.Views.Layouts
 			if (removeCount == 0 && addCount == 0)
 			{
 				pendingSelection = null;
+				Rebuilt?.Invoke(this, EventArgs.Empty);
 				return;
 			}
 
@@ -124,6 +126,8 @@ namespace Files.App.Views.Layouts
 				Items.AddRange(rows);
 				Items.EndBulkOperation();
 			}
+
+			Rebuilt?.Invoke(this, EventArgs.Empty);
 
 			owner.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
 			{
