@@ -1,5 +1,5 @@
 mousemove 110 222 click 1
-sleep 2
+run scripts/linux/ui-scenarios/wait-for-column-rows.py 7 15
 # 1) Plain mouse click: FiveItems (5 rows) -> OneItem (1 row) -> FourItems (4 rows)
 mousemove 340 160 click 1
 mousemove 1200 10
