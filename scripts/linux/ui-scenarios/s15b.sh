@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Restored tabs built on demand ($1 = work directory):
 # Starts with 4 restored tabs (TabAlpha selected; TabBeta, TabGamma, TabDelta unopened).
-# Verifies: titles shown, only TabAlpha listed at start (measured gain), switching to TabBeta lists and shows it,
-# closing unopened TabGamma works, quitting and restarting restores exactly TabAlpha, TabBeta, TabDelta.
+# Verifies: titles shown, only 1 tab page built at start (startup.shellpage-xaml: 4 on main before #370; run 2: 1 instead of 3),
+# switching to TabBeta builds and lists it, closing unopened TabGamma works, quitting and restarting restores exactly TabAlpha, TabBeta, TabDelta.
 set -euo pipefail
 
 work="$1"
@@ -88,20 +88,32 @@ enum_count() {
 	grep -c 'operation=folder-enumeration ' "$f" 2>/dev/null || true
 }
 
+shellpage_count() {
+	local f="$1"
+	grep -c 'operation=startup\.shellpage-xaml ' "$f" 2>/dev/null || true
+}
+
 echo "--- Run 1: start with 4 restored tabs"
 start_app run1
 wait_window
 sleep 8
 shot 01-start-four-tabs
+p_start="$(shellpage_count "$work/run1.log")"
 c_start="$(enum_count "$work/run1.log")"
-echo "--- run1 folder reads at start: $c_start (expect 1 on PR, 4 on main)"
+echo "--- run1 tab pages built at start: $p_start (expect 1 with on-demand tabs, 4 on main before #370)"
+echo "--- run1 folder reads at start: $c_start"
+[[ "${p_start:-0}" -ge 1 ]] || echo "FAIL: run1 built no tab pages at start"
+[[ "${p_start:-0}" -le 1 ]] || echo "FAIL: run1 built $p_start tab pages at start, expected 1"
 
 # Switch to TabBeta (was unopened)
 DISPLAY=":$display" xdotool key ctrl+Tab
 sleep 4
 shot 02-switched-beta
+p_after_beta="$(shellpage_count "$work/run1.log")"
 c_after_beta="$(enum_count "$work/run1.log")"
-echo "--- run1 folder reads after switching to TabBeta: $c_after_beta (expect 2 on PR)"
+echo "--- run1 tab pages built after switching to TabBeta: $p_after_beta (expect 2)"
+echo "--- run1 folder reads after switching to TabBeta: $c_after_beta (expect 2)"
+[[ "${p_after_beta:-0}" -ge 2 ]] || echo "FAIL: switching to TabBeta did not build its tab page (built: $p_after_beta)"
 [[ "${c_after_beta:-0}" -ge 2 ]] || echo "FAIL: switching to TabBeta did not list it (reads: $c_after_beta)"
 
 # Close TabGamma (index 2, never opened). On 1600x1000 (window width 1280), the 4 equal tabs are 240px wide
@@ -144,8 +156,12 @@ start_app run2
 wait_window
 sleep 8
 shot 04-restarted-three-tabs
+p_run2="$(shellpage_count "$work/run2.log")"
 c_run2="$(enum_count "$work/run2.log")"
-echo "--- run2 folder reads at start: $c_run2 (expect 1-2 on PR, 3 on main)"
+echo "--- run2 tab pages built at start: $p_run2 (expect 1 with on-demand tabs, 3 on main before #370)"
+echo "--- run2 folder reads at start: $c_run2"
+[[ "${p_run2:-0}" -ge 1 ]] || echo "FAIL: run2 built no tab pages at start"
+[[ "${p_run2:-0}" -le 1 ]] || echo "FAIL: run2 built $p_run2 tab pages at start, expected 1"
 
 DISPLAY=":$display" python3 "$dir/close-window.py" || true
 for _ in $(seq 15); do

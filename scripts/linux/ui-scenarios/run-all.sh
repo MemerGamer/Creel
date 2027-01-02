@@ -176,9 +176,10 @@ if [[ $# -eq 0 || " $* " == *" s14a "* ]]; then scenario s14a; fi
 about+=(
 	[s15a]="Details with 300 files: select all, scroll down and back, Ctrl+click one row off, scroll away and back"
 	[s15c]="Columns with 8 folders: held Down opens only the last folder and Right focuses it; quick Down, Down, Right opens and focuses F8"
+	[s16a]="click a row then Ctrl+A twice in Details and List: every visible row stays ticked and highlighted"
 )
-seed+=([s15a]="$dir/seed-s15a.sh" [s15c]="$dir/seed-s15c.sh")
-for name in s15a s15c; do
+seed+=([s15a]="$dir/seed-s15a.sh" [s15c]="$dir/seed-s15c.sh" [s16a]="$dir/seed-s15a.sh")
+for name in s15a s15c s16a; do
 	drives[$name]=""
 	if [[ $# -eq 0 || " $* " == *" $name "* ]]; then scenario "$name"; fi
 done

@@ -442,12 +442,29 @@ namespace Files.App.Views.Layouts
 			var removedSet = removed.Count > 0 ? removed.ToHashSet(ReferenceEqualityComparer.Instance) : null;
 			var selectedSet = ListViewBase.SelectedItems.ToHashSet(ReferenceEqualityComparer.Instance);
 
-			// Final selection in flat item order: keep what stays selected, drop what is removed. Synthesized
-			// group headers are never part of the selection.
+			// Uno 7.2's OnSelectedItemsCollectionChanged sets SelectedIndex from SelectedItems[0], and its
+			// OnSelectedIndexChanged unconditionally clears container.IsSelected on the old SelectedIndex
+			// even in Multiple/Extended mode. Keeping the previously indexed item first when it remains
+			// selected prevents SelectedIndex from moving away and clearing that row's tick and highlight.
+			var previousSelectedIndex = ListViewBase.SelectedIndex;
+			var previousSelectedItem = previousSelectedIndex >= 0 && previousSelectedIndex < ListViewBase.Items.Count
+				? ListViewBase.Items[previousSelectedIndex]
+				: null;
+			var keepPreviousSelected = previousSelectedItem is ListedItem
+				&& removedSet?.Contains(previousSelectedItem) != true
+				&& (addedSet?.Contains(previousSelectedItem) == true || selectedSet.Contains(previousSelectedItem));
+
+			// Final selection: keep the previously indexed item first when it stays selected, then the
+			// remaining items in flat item order. Synthesized group headers are never part of the selection.
 			List<object> finalSelection = [];
+			if (keepPreviousSelected)
+				finalSelection.Add(previousSelectedItem!);
 			foreach (var item in ListViewBase.Items)
 			{
 				if (item is not ListedItem)
+					continue;
+
+				if (keepPreviousSelected && ReferenceEquals(item, previousSelectedItem))
 					continue;
 
 				if (removedSet?.Contains(item) != true
