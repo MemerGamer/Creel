@@ -33,6 +33,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.0-alpha19" date="DATE" type="development">
+      <url type="details">https://github.com/MemerGamer/Creel/releases/tag/linux-v0.1.0-alpha19</url>
+      <description>
+        <p>The address bar suggests folders while you type. Columns acts on the folder you opened, also when you hold an arrow key or use the address bar. Ctrl+A shows every selected row as selected. Renaming is no longer interrupted when other files appear in the folder. The GitHub sign-in is sent only to github.com. Fixes crashes with many selected items and when the window closes, and freezes when copying paths and switching Git branches. Includes changes from upstream Files up to 31 December.</p>
+      </description>
+    </release>
     <release version="0.1.0-alpha18" date="2026-12-28" type="development">
       <url type="details">https://github.com/MemerGamer/Creel/releases/tag/linux-v0.1.0-alpha18</url>
       <description>
