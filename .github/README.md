@@ -25,7 +25,7 @@ See the [showcase](../docs/linux-port/SHOWCASE.md) for screenshots and [packagin
 
 ## Known limits
 
-- The native Wayland host is new; please report compositor, scaling, input or packaging issues. Audio/video previews on Wayland and X11 need optional `mpv` (libmpv), with play/pause, seek and volume; nothing is decoded until Play, and network, scripts and playlists are disabled. HTML previews need optional `webkit2gtk-4.1` for scrollable snapshots in WebKit's bubblewrap sandbox, with JavaScript off and no network; without the sandbox they fall back to text ([#198](https://github.com/MemerGamer/Creel/pull/198)). The Nix flake includes the libraries and sandbox tools for these previews. Touch-started drags are untested; Wayland has no "link" drag action. On X11, Creel starts its own drag source for drags to other apps, and drops from other apps arrive as copies, never moves; the X11 fallback was not tested by hand for alpha17. Force X11/XWayland with `UNO_SKIA_HOST=x11`; see [Troubleshooting](#troubleshooting).
+- The native Wayland host is new; please report compositor, scaling, input or packaging issues. Audio/video previews on Wayland and X11 need optional `mpv` (libmpv), with play/pause, seek and volume; nothing is decoded until Play, and network, scripts and playlists are disabled. HTML previews need optional `webkit2gtk-4.1` for scrollable snapshots in WebKit's bubblewrap sandbox, with JavaScript off and no network; without the sandbox they fall back to text ([#198](https://github.com/MemerGamer/Creel/pull/198)). The Nix flake includes the libraries and sandbox tools for these previews. Touch-started drags are untested; Wayland has no "link" drag action. On X11, Creel starts its own drag source for drags to other apps, and drops from other apps arrive as copies, never moves; the X11 fallback was not tested by hand. Force X11/XWayland with `UNO_SKIA_HOST=x11`; see [Troubleshooting](#troubleshooting).
 - AT-SPI accessibility is not implemented. X11/XWayland fallback can show soft text under fractional compositor scaling. Since alpha13 (official Uno 7.2), text uses Uno's default grayscale antialiasing and does not follow desktop font settings; the forked Uno's LCD text and its `UNO_SKIA_TEXT_*` settings are gone.
 - Tags use Linux extended attributes and a local database. Extended-attribute writes can fail on read-only files or unsupported filesystems; alpha4 preserves edits in the database across reloads and restarts, but those edits cannot be written back to the file when xattrs fail.
 - Release packages target x86_64. arm64 publishing is wired but untested. Network/MTP browsing requires a working GVfs session.
@@ -33,12 +33,12 @@ See the [showcase](../docs/linux-port/SHOWCASE.md) for screenshots and [packagin
 
 ## Install
 
-[![Latest release](https://img.shields.io/github/v/release/MemerGamer/Creel?include_prereleases&filter=linux-v*&label=release)](https://github.com/MemerGamer/Creel/releases/tag/linux-v0.1.0-alpha18)
+[![Latest release](https://img.shields.io/github/v/release/MemerGamer/Creel?include_prereleases&filter=linux-v*&label=release)](https://github.com/MemerGamer/Creel/releases/tag/linux-v0.1.0-alpha19)
 
 > [!NOTE]
-> **0.1.0-alpha18 is the eighteenth public alpha release.** Expect rough edges and missing features, and keep backups of anything you care about. Please report problems in the [issue tracker](https://github.com/MemerGamer/Creel/issues).
+> **0.1.0-alpha19 is the nineteenth public alpha release.** Expect rough edges and missing features, and keep backups of anything you care about. Please report problems in the [issue tracker](https://github.com/MemerGamer/Creel/issues).
 
-Grab the assets from the [0.1.0-alpha18 release page](https://github.com/MemerGamer/Creel/releases/tag/linux-v0.1.0-alpha18). Requirements: x86_64 Linux with Wayland or X11/XWayland; the packages are self-contained, so no .NET install is needed.
+Grab the assets from the [0.1.0-alpha19 release page](https://github.com/MemerGamer/Creel/releases/tag/linux-v0.1.0-alpha19). Requirements: x86_64 Linux with Wayland or X11/XWayland; the packages are self-contained, so no .NET install is needed.
 
 ### Arch Linux (AUR)
 
@@ -70,7 +70,7 @@ This installs a patched helper, a matching polkit action and trusted deployment 
 ### AppImage
 
 ```sh
-curl -LO https://github.com/MemerGamer/Creel/releases/download/linux-v0.1.0-alpha18/Creel-x86_64.AppImage
+curl -LO https://github.com/MemerGamer/Creel/releases/download/linux-v0.1.0-alpha19/Creel-x86_64.AppImage
 chmod +x Creel-x86_64.AppImage
 ./Creel-x86_64.AppImage
 ```
@@ -80,7 +80,7 @@ Root actions remain disabled in the AppImage. Administrators can separately [pro
 ### Flatpak bundle
 
 ```sh
-curl -LO https://github.com/MemerGamer/Creel/releases/download/linux-v0.1.0-alpha18/Creel-x86_64.flatpak
+curl -LO https://github.com/MemerGamer/Creel/releases/download/linux-v0.1.0-alpha19/Creel-x86_64.flatpak
 flatpak install --user ./Creel-x86_64.flatpak
 flatpak run io.github.memergamer.Creel
 ```
@@ -90,7 +90,7 @@ The bundle needs the `org.freedesktop.Platform//25.08` runtime and a configured 
 ### Tarball
 
 ```sh
-curl -LO https://github.com/MemerGamer/Creel/releases/download/linux-v0.1.0-alpha18/creel-linux-x64.tar.gz
+curl -LO https://github.com/MemerGamer/Creel/releases/download/linux-v0.1.0-alpha19/creel-linux-x64.tar.gz
 tar xzf creel-linux-x64.tar.gz
 ./linux-x64/Files                      # run it in place
 ```

@@ -4,7 +4,56 @@ Creel is an independent Linux-only fork of [Files](https://github.com/files-comm
 
 ## Unreleased
 
-## 0.1.0-alpha18
+## 0.1.0-alpha19 - 2027-01-02
+
+Nineteenth public alpha. It makes the address bar and the Columns layout easier to use and fixes crashes and freezes. Expect rough edges and keep backups. [Report issues](https://github.com/MemerGamer/Creel/issues).
+
+### Highlights
+
+- **Columns always shows the files of the folder you opened** ([#374](https://github.com/MemerGamer/Creel/pull/374)). Before, the files of the folder you had open before could stay on the screen, while a Delete already worked on the new folder. This bug is also in alpha18, so please update if you use Columns.
+- **The address bar suggests folders while you type** ([#369](https://github.com/MemerGamer/Creel/pull/369)). It understands `~` and paths in quotes, finds names with accents, and shows hidden folders when you type a dot.
+- **Columns acts on the folder you opened** ([#370](https://github.com/MemerGamer/Creel/pull/370), [#372](https://github.com/MemerGamer/Creel/pull/372)). When you hold an arrow key, only the folder you stop on is opened. After you open a folder from the address bar, the keyboard is in that folder. Before, a Delete right after that could remove files of another folder.
+- **Ctrl+A shows every selected row as selected** ([#373](https://github.com/MemerGamer/Creel/pull/373)). Before, the row you had clicked lost its tick and highlight, but Delete still deleted it.
+- **Renaming is no longer interrupted** when other files appear in the same folder. Before, the half-typed name could be saved ([#368](https://github.com/MemerGamer/Creel/pull/368)).
+- **Less work at the start:** a restored tab is loaded when you first open it ([#370](https://github.com/MemerGamer/Creel/pull/370)).
+
+### Fixes
+
+**Safety and crashes** ([#367](https://github.com/MemerGamer/Creel/pull/367))
+
+- Your GitHub sign-in is sent only to github.com. Before, it could also be offered to other Git servers.
+- Creel no longer crashes when you open the context menu or Properties for many items, or close the window while a dialog or the Info pane is open.
+- Questions about errors and name conflicts now appear when they come from work in the background.
+- When names conflict, you can continue only if the new names are valid and different. "Skip" brings the original name back.
+- Copying the paths of many files and switching Git branches no longer freeze the window.
+
+**Folders and navigation**
+
+- Back and Forward work in Columns ([#367](https://github.com/MemerGamer/Creel/pull/367)).
+- An empty search takes you back to the folder ([#367](https://github.com/MemerGamer/Creel/pull/367)).
+- When the open folder is deleted, its files no longer stay in the list ([#367](https://github.com/MemerGamer/Creel/pull/367)).
+- New shortcuts to a path with spaces point to the right place ([#367](https://github.com/MemerGamer/Creel/pull/367)).
+- Changed keyboard shortcuts are saved in every language ([#367](https://github.com/MemerGamer/Creel/pull/367)).
+
+**Info pane, tags and looks**
+
+- The Info pane keeps its item count up to date, and a preview that fails no longer loads forever ([#368](https://github.com/MemerGamer/Creel/pull/368)).
+- Removing tags works for all selected items ([#368](https://github.com/MemerGamer/Creel/pull/368)).
+- Compact rows are tighter, and zooming in a grouped list keeps the group header in view ([#368](https://github.com/MemerGamer/Creel/pull/368)).
+- Previews appear sooner. Picture folders you have opened before, the Git branch list and Properties do less work ([#370](https://github.com/MemerGamer/Creel/pull/370)).
+- macOS nightly builds: picture thumbnails can appear in the file list, and a changed picture gets a new one ([#372](https://github.com/MemerGamer/Creel/pull/372)).
+
+Most of these changes come from upstream Files, up to 31 December.
+
+### Known limitations
+
+- The address bar gives no suggestions for FTP servers, and their folder lists in the address bar do not open.
+- On a slow network share, the window title changes only when the share answers.
+- The Nix flake pins alpha18 until its update for this release is merged. The limits listed under alpha15 to alpha18 still apply.
+
+See the [full release notes](docs/linux-port/release-notes/0.1.0-alpha19.md).
+
+## 0.1.0-alpha18 - 2026-12-28
 
 Eighteenth public alpha. It fixes several ways to lose or damage files, and it is the first one called Creel. Expect rough edges and keep backups. [Report issues](https://github.com/MemerGamer/Creel/issues).
 
