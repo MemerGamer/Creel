@@ -91,3 +91,10 @@ sleep 1.5
 key Return
 sleep 1.5
 shot 09-columns-after-left-delete
+key Down
+sleep 0.6
+key shift+Delete
+sleep 1.5
+key Return
+sleep 1.5
+shot 10-columns-after-down-delete

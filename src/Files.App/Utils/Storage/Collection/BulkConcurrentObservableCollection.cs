@@ -648,14 +648,17 @@ namespace Files.App.Utils.Storage
 			return index;
 		}
 
+		private static bool IsCompatibleObject(object? value)
+			=> value is T || (value is null && default(T) is null);
+
 		bool IList.Contains(object? value)
 		{
-			return Contains((T?)value);
+			return IsCompatibleObject(value) && Contains((T?)value);
 		}
 
 		int IList.IndexOf(object? value)
 		{
-			return IndexOf((T?)value);
+			return IsCompatibleObject(value) ? IndexOf((T?)value) : -1;
 		}
 
 		void IList.Insert(int index, object? value)
