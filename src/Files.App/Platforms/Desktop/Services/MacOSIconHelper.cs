@@ -25,8 +25,9 @@ namespace Files.App.Utils.Storage
 					return null;
 
 				var returnOnlyIfCached = options.HasFlag(IconOptions.ReturnOnlyIfCached);
+				var iconOnly = isFolder || options.HasFlag(IconOptions.ReturnIconOnly);
 				var lastWriteTimeTicks = await Task.Run(() => GetLastWriteTimeTicks(path), cancellationToken);
-				if (_cache.TryGet(path, size, lastWriteTimeTicks, out var cached))
+				if (_cache.TryGet(path, size, iconOnly, lastWriteTimeTicks, out var cached))
 					return cached;
 
 				if (returnOnlyIfCached)
@@ -34,13 +35,13 @@ namespace Files.App.Utils.Storage
 
 				byte[]? bytes = null;
 
-				if (!isFolder && !options.HasFlag(IconOptions.ReturnIconOnly))
+				if (!iconOnly)
 					bytes = await Task.Run(() => Thumbnails.GetThumbnailAsync(path, size, ThumbnailOptions.None, cancellationToken), cancellationToken);
 
 				if (bytes is null)
 					bytes = await Task.Run(() => Files.Platform.MacOS.MacOSFileIcon.Extract(path, (int)size), cancellationToken);
 
-				_cache.Set(path, size, lastWriteTimeTicks, bytes, returnOnlyIfCached);
+				_cache.Set(path, size, iconOnly, lastWriteTimeTicks, bytes, returnOnlyIfCached);
 				return bytes;
 			}
 			catch (Exception ex) when (ex is not OperationCanceledException)
