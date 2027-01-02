@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Verifies visually that replacing a column in Columns layout shows the NEW folder's rows and nothing of the old column.
+home="$1"
+out="$(dirname "$home")"
+dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+checker="$dir/check-column-rows.py"
+echo "--- s18a pixel checks"
+python3 "$checker" count "$out/01-click-five.png" --col 1 --expect 5 || true
+python3 "$checker" count "$out/02-click-one.png" --col 1 --expect 1 || true
+python3 "$checker" diff-ink "$out/01-click-five.png" "$out/02-click-one.png" --col 1 --min-diff 30 || true
+python3 "$checker" count "$out/03-click-four.png" --col 1 --expect 4 || true
+python3 "$checker" count "$out/04-addr-three.png" --col 1 --expect 3 || true
+python3 "$checker" count "$out/05-quick-keys-one.png" --col 1 --expect 1 || true
+python3 "$checker" count "$out/06-three-cols.png" --col 1 --expect 5 || true
+python3 "$checker" count "$out/06-three-cols.png" --col 2 --expect 2 || true
+python3 "$checker" count "$out/07-from-three-to-two.png" --col 1 --expect 1 || true
+# Also ensure the third column divider is gone after replacing column 1 from 3 columns.
+python3 - "$checker" "$out/07-from-three-to-two.png" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ccr", sys.argv[1])
+ccr = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ccr)
+_, _, ch, rows = ccr.read_png(sys.argv[2])
+divs = ccr.find_dividers(rows, ch)
+print(f"07-from-three-to-two dividers={divs}")
+if len(divs) != 2:
+    print(f"FAIL: expected 2 column dividers after collapsing 3 columns to 2, got {len(divs)} ({divs})")
+PY
+exit 0

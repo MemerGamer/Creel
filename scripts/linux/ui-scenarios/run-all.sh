@@ -215,4 +215,8 @@ for name in s17a s17b; do
 	seed[$name]="$dir/seed-s17.sh"; drives[$name]=""
 	if [[ $# -eq 0 || " $* " == *" $name "* ]]; then scenario "$name"; fi
 done
+# Columns: visual checks that replacing an open column shows the new folder's rows and nothing of the old one (s18a)
+about[s18a]="Columns: replacing an open column by click, address bar, quick keys, and from 3 columns shows the new folder's rows"
+seed[s18a]="$dir/seed-s18a.sh"; drives[s18a]=""
+if [[ $# -eq 0 || " $* " == *" s18a "* ]]; then scenario s18a; fi
 exit "$failed"

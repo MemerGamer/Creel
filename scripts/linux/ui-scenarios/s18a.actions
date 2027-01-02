@@ -1,0 +1,44 @@
+mousemove 110 222 click 1
+sleep 2
+# 1) Plain mouse click: FiveItems (5 rows) -> OneItem (1 row) -> FourItems (4 rows)
+mousemove 340 160 click 1
+mousemove 1200 10
+sleep 1.5
+shot 01-click-five
+mousemove 340 233 click 1
+mousemove 1200 10
+sleep 1.5
+shot 02-click-one
+mousemove 340 197 click 1
+mousemove 1200 10
+sleep 1.5
+shot 03-click-four
+# 2) Address bar: replace FourItems (4 rows) with ThreeItems (3 rows)
+key ctrl+l
+sleep 0.8
+key ctrl+a
+type --delay 25 /tmp/lf-ui/s18a/home/Downloads/ThreeItems
+sleep 1
+key Return
+sleep 2
+shot 04-addr-three
+# 3) Quick keys: click FiveItems (5 rows), then quick Down, Down, Right -> OneItem (1 row)
+mousemove 340 160 click 1
+mousemove 1200 10
+sleep 1
+key --repeat 2 --delay 40 Down
+key Right
+sleep 2
+shot 05-quick-keys-one
+# 4) Three columns -> replace column 1 back to 2 columns
+mousemove 340 160 click 1
+mousemove 1200 10
+sleep 1.5
+mousemove 540 160 click 1
+mousemove 1200 10
+sleep 1.5
+shot 06-three-cols
+mousemove 340 233 click 1
+mousemove 1200 10
+sleep 1.5
+shot 07-from-three-to-two

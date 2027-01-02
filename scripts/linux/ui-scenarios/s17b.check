@@ -1,9 +1,16 @@
 # In Columns, opening a direct subfolder by choosing an address bar suggestion must focus the new column so Ctrl+A + Delete removes only its files. $1 is the sandbox home.
-home="$1"; cd "$home/Downloads" || { echo "FAIL: $home/Downloads is missing"; exit 0; }
+home="$1"; out="$(dirname "$home")"; dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; checker="$dir/check-column-rows.py"
+cd "$home/Downloads" || { echo "FAIL: $home/Downloads is missing"; exit 0; }
 echo "--- listing"; find . | sort
 [[ -d ZebraLongFolderName ]] || echo "FAIL: ZebraLongFolderName itself was deleted: parent column had focus"
 [[ ! -e ZebraLongFolderName/target.txt ]] || echo "FAIL: ZebraLongFolderName/target.txt was not deleted: new column did not have focus"
 [[ ! -e ZebraLongFolderName/other.txt ]] || echo "FAIL: ZebraLongFolderName/other.txt was not deleted: new column did not have focus"
 [[ -e outside.txt ]] || echo "FAIL: outside.txt was deleted: parent column had focus"
 [[ -d OtherFolder && -e OtherFolder/keep.txt ]] || echo "FAIL: OtherFolder/keep.txt was deleted: parent column had focus"
+echo "--- s17b pixel checks"
+python3 "$checker" count "$out/02-column-clicked.png" --col 1 --expect 1 || true
+python3 "$checker" count "$out/05-opened.png" --col 1 --expect 2 || true
+python3 "$checker" diff-ink "$out/02-column-clicked.png" "$out/05-opened.png" --col 1 --min-diff 20 || true
+python3 "$checker" count "$out/06-selected-all.png" --col 1 --expect 2 || true
+python3 "$checker" count "$out/08-deleted.png" --col 1 --expect 0 || true
 exit 0
