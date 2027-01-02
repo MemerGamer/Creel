@@ -21,7 +21,7 @@
            , enableRootActions ? false }:
             let
               # version and both hashes are rewritten by scripts/linux/update-nix-flake.sh
-              version = "0.1.0-alpha18";
+              version = "0.1.0-alpha19";
               # The releases up to alpha17 are called LinuxFiles, in their files and inside the app.
               # After the pin moved to a Creel release, `legacy` can go.
               legacy = version == "0.1.0-alpha17";
@@ -31,11 +31,11 @@
               base = "https://github.com/MemerGamer/Creel/releases/download/linux-v${version}";
               app = fetchurl {
                 url = "${base}/${asset}-linux-x64.tar.gz";
-                hash = "sha256-JqQxJEmRRw9mO6RskZPJPF5kuJp0iew7PriBN2IdGew=";
+                hash = "sha256-/wIPrgAy+beEFxWV4LBI49JHZS2GvT5RzqSIpm6iuMc=";
               };
               packaging = fetchurl {
                 url = "${base}/${asset}-packaging.tar.gz";
-                hash = "sha256-ywQ/qSD6PG1wm4rd7ctucj2DA4JJ86s/i456tqyBy/Q=";
+                hash = "sha256-m/AvqkBSQbmTv8r+7+c1qF2Ok4V45J5vqtDNBIvdlFs=";
               };
               # Opened with dlopen at runtime, so autoPatchelf cannot discover them; added to every ELF file's runpath.
               runtimeLibs = [
