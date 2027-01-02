@@ -1233,7 +1233,6 @@ namespace Files.App.Views.Layouts
 			var parameter = e.Parameter as NavigationArguments;
 			if (parameter is not null && !parameter.IsLayoutSwitch)
 			{
-				var shellViewModel = ParentShellPageInstance.GetRequiredShellViewModel();
 				shellViewModel.CancelLoadAndClearFiles();
 			}
 		}
